@@ -14,6 +14,38 @@
     button { appearance: none; border: 1px solid #343b49; border-bottom: 0; border-radius: 9px 9px 0 0; padding: 12px 16px; background: #191f2b; color: #c7ceda; font: inherit; cursor: pointer; }
     button[aria-selected="true"] { background: #26364e; color: #fff; border-color: #4e79b7; }
     main { min-height: 65vh; padding: 18px 16px 28px; }
+    .selector-widget {
+      margin: 0 0 14px;
+      padding: 13px;
+      border: 1px solid #343b49;
+      border-radius: 11px;
+      background: #171d28;
+    }
+    .selector-widget label {
+      display: block;
+      margin: 0 0 8px;
+      color: #b9c5d6;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .selector-widget select {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 40px 10px 12px;
+      border: 1px solid #52647d;
+      border-radius: 8px;
+      background: #0f1520;
+      color: #f4f6fb;
+      font: inherit;
+    }
+    .selector-note {
+      margin: 8px 0 0;
+      color: #8795a9;
+      font-size: 12px;
+    }
     .viewport {
       position: relative;
       width: 100%;
@@ -58,12 +90,33 @@
   </header>
   <main>
     <section id="male-panel" role="tabpanel" aria-labelledby="male-tab">
+      <div class="selector-widget">
+        <label for="male-model-select">Male models</label>
+        <select id="male-model-select" aria-describedby="male-model-note">
+          <option value="" selected disabled>Choose a male model</option>
+        </select>
+        <p class="selector-note" id="male-model-note">The male model library will appear here when its files are added.</p>
+      </div>
       <div class="viewport" role="img" aria-label="Empty Male model viewing window"><span class="viewport-label">MALE VIEWPORT</span></div>
     </section>
     <section id="female-panel" role="tabpanel" aria-labelledby="female-tab" hidden>
+      <div class="selector-widget">
+        <label for="female-model-select">Female models</label>
+        <select id="female-model-select" aria-describedby="female-model-note">
+          <option value="" selected disabled>Choose a female model</option>
+        </select>
+        <p class="selector-note" id="female-model-note">The female model library will appear here when its files are added.</p>
+      </div>
       <div class="viewport" role="img" aria-label="Empty Female model viewing window"><span class="viewport-label">FEMALE VIEWPORT</span></div>
     </section>
     <section id="parts-panel" role="tabpanel" aria-labelledby="parts-tab" hidden>
+      <div class="selector-widget">
+        <label for="parts-library-select">STL parts library</label>
+        <select id="parts-library-select" aria-describedby="parts-library-note">
+          <option value="" selected disabled>Choose an STL part</option>
+        </select>
+        <p class="selector-note" id="parts-library-note">One shared library for all STL parts; category assignment can be added separately.</p>
+      </div>
       <div class="viewport" role="img" aria-label="Empty Parts and Apparel viewing window"><span class="viewport-label">PARTS &amp; APPAREL VIEWPORT</span></div>
     </section>
   </main>
