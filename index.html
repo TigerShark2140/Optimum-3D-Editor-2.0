@@ -23,8 +23,8 @@
 <div class="viewport" id="male-viewport" aria-label="Male model 3D viewing window"><span class="viewport-label">MALE VIEWPORT</span><span class="viewport-status" id="male-status">Select a model above to load it.</span></div>
 </section>
 <section id="female-panel" role="tabpanel" aria-labelledby="female-tab" hidden>
-<div class="selector-widget"><label for="female-model-select">Female models</label><select id="female-model-select"><option value="" selected disabled>Choose a female model</option></select><p class="selector-note">The female model library will appear here when its files are added.</p></div>
-<div class="viewport" aria-label="Female model viewing window"><span class="viewport-label">FEMALE VIEWPORT</span></div>
+<div class="selector-widget"><label for="female-model-select">Female models</label><select id="female-model-select"><option value="" selected disabled>Choose a female model</option><option value="female-model-1">Model 1</option><option value="female-model-2">Model 2</option><option value="female-model-3">Model 3</option></select><p class="selector-note" id="female-model-note">Choose a model to load it into the viewer. Drag to rotate; pinch or scroll to zoom.</p></div>
+<div class="viewport" id="female-viewport" aria-label="Female model 3D viewing window"><span class="viewport-label">FEMALE VIEWPORT</span><span class="viewport-status" id="female-status">Select a model above to load it.</span></div>
 </section>
 <section id="parts-panel" role="tabpanel" aria-labelledby="parts-tab" hidden>
 <div class="selector-widget"><label for="parts-library-select">STL parts library</label><select id="parts-library-select"><option value="" selected disabled>Choose an STL part</option></select><p class="selector-note">One shared library for all STL parts; category assignment can be added separately.</p></div>
@@ -62,4 +62,31 @@ function frameObject(root){const bounds=new THREE.Box3().setFromObject(root),siz
 picker.addEventListener('change',async()=>{const id=picker.value,source=sources[id];if(!source)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+source.name+'…';try{const gltf=await loader.loadAsync(source.url);if(token!==loadToken)return;const root=gltf.scene;root.name=source.name;root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});if(current)scene.remove(current);current=root;scene.add(root);frameObject(root);status.textContent=source.name+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load '+source.name+'. Check the connection and try again.';}});
 window.__optimumMaleViewer={loadedModel:()=>current?.name||null,modelChoices:Object.keys(sources)};
 </script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+const viewport=document.getElementById('female-viewport'),status=document.getElementById('female-status'),picker=document.getElementById('female-model-select');
+const sources={
+ 'female-model-1':{name:'Model 1',url:'https://raw.githubusercontent.com/TigerShark2140/Optimum-Form/main/optimum-3d-editor/src/female-base-mesh-base_female.glb'},
+ 'female-model-2':{name:'Model 2',url:'https://raw.githubusercontent.com/TigerShark2140/Optimum-Form/main/optimum-3d-editor/src/free_base_body_female_nude.glb'},
+ 'female-model-3':{name:'Model 3',url:'https://raw.githubusercontent.com/TigerShark2140/Optimum-Form/main/optimum-3d-editor/src/realistic_female_body.glb'}
+};
+const scene=new THREE.Scene();scene.background=null;
+const camera=new THREE.PerspectiveCamera(38,1,.01,100);camera.position.set(0,1.2,3.4);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce8ff,0x343b49,2.0));
+const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
+const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement.style.touchAction="none";controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;controls.enablePan=false;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,.9,0);controls.minDistance=.35;controls.maxDistance=8;
+const loader=new GLTFLoader();let current=null,loadToken=0;
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(viewport);resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+function frameObject(root){const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());root.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.35;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.001,maxDim/1000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.25;controls.maxDistance=maxDim*8;controls.update();}
+picker.addEventListener('change',async()=>{const id=picker.value,source=sources[id];if(!source)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+source.name+'…';try{const gltf=await loader.loadAsync(source.url);if(token!==loadToken)return;const root=gltf.scene;root.name=source.name;root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});if(current)scene.remove(current);current=root;scene.add(root);frameObject(root);status.textContent=source.name+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load '+source.name+'. Check the connection and try again.';}});
+window.__optimumFemaleViewer={loadedModel:()=>current?.name||null,modelChoices:Object.keys(sources)};
+</script>
+
 </body></html>
