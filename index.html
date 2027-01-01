@@ -177,7 +177,7 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode)rotateView=false;
-  else rotateView=true;
+  else {rotateView=true;focusCameraOnItem();}
   if(!moveMode)dragState=null;
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
@@ -310,7 +310,7 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode)rotateView=false;
-  else rotateView=true;
+  else {rotateView=true;focusCameraOnItem();}
   if(!moveMode)dragState=null;
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
@@ -441,7 +441,7 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode)rotateView=false;
-  else rotateView=true;
+  else {rotateView=true;focusCameraOnItem();}
   if(!moveMode)dragState=null;
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
