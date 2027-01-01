@@ -151,40 +151,15 @@ const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene
 const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
 const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement.style.touchAction="none";controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;controls.enablePan=true;controls.screenSpacePanning=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,.9,0);controls.minDistance=.35;controls.maxDistance=8;
 const loader=new GLTFLoader();let current=null,loadToken=0;
-const skinTonePicker=document.getElementById('female-skin-tone-select');
-const skinTonePalette={"Porcelain":"#f2cbb8","Fair warm":"#e9b99f","Light peach":"#d99b7d","Medium warm":"#bd805e","Olive tan":"#a8754f","Deep bronze":"#805033","Deep brown":"#593522","Rich deep brown":"#382116"};
-function applyCharacterSkinTone(root,hex){
- if(!root||!hex)return;
- root.traverse(object=>{
-  if(!object.isMesh)return;
-  const labels=((object.name||"")+" "+(Array.isArray(object.material)?object.material.map(m=>m?.name||"").join(" "):(object.material?.name||""))).toLowerCase();
-  if(/cloth|shirt|pant|shoe|boot|hair|eye|teeth|lash|brow|accessor|jewel|metal|nail/.test(labels))return;
-  if(!object.userData.optimumSkinToneBase){
-   const source=Array.isArray(object.material)?object.material:[object.material];
-   object.userData.optimumSkinToneBase=source.map(m=>m?.clone?.()||m);
-  }
-  const base=object.userData.optimumSkinToneBase;
-  const recolor=m=>{if(!m)return m;const clone=m.clone();if(clone.color)clone.color.set(hex);return clone;};
-  object.material=Array.isArray(object.material)?base.map(recolor):recolor(base[0]);
- });
-}
-skinTonePicker?.addEventListener('change',()=>{if(!current){status.textContent='Load a character before choosing a skin tone.';return;}applyCharacterSkinTone(current,skinTonePicker.value);});
-
 const skinTonePicker=document.getElementById('male-skin-tone-select');
-const skinTonePalette={"Porcelain":"#f2cbb8","Fair warm":"#e9b99f","Light peach":"#d99b7d","Medium warm":"#bd805e","Olive tan":"#a8754f","Deep bronze":"#805033","Deep brown":"#593522","Rich deep brown":"#382116"};
 function applyCharacterSkinTone(root,hex){
  if(!root||!hex)return;
  root.traverse(object=>{
   if(!object.isMesh)return;
-  const labels=((object.name||"")+" "+(Array.isArray(object.material)?object.material.map(m=>m?.name||"").join(" "):(object.material?.name||""))).toLowerCase();
-  if(/cloth|shirt|pant|shoe|boot|hair|eye|teeth|lash|brow|accessor|jewel|metal|nail/.test(labels))return;
-  if(!object.userData.optimumSkinToneBase){
-   const source=Array.isArray(object.material)?object.material:[object.material];
-   object.userData.optimumSkinToneBase=source.map(m=>m?.clone?.()||m);
-  }
-  const base=object.userData.optimumSkinToneBase;
+  const source=Array.isArray(object.material)?object.material:[object.material];
+  if(!object.userData.optimumSkinToneBase)object.userData.optimumSkinToneBase=source.map(m=>m?.clone?.()||m);
   const recolor=m=>{if(!m)return m;const clone=m.clone();if(clone.color)clone.color.set(hex);return clone;};
-  object.material=Array.isArray(object.material)?base.map(recolor):recolor(base[0]);
+  object.material=Array.isArray(object.material)?object.userData.optimumSkinToneBase.map(recolor):recolor(object.userData.optimumSkinToneBase[0]);
  });
 }
 skinTonePicker?.addEventListener('change',()=>{if(!current){status.textContent='Load a character before choosing a skin tone.';return;}applyCharacterSkinTone(current,skinTonePicker.value);});
@@ -475,6 +450,19 @@ const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene
 const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
 const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement.style.touchAction="none";controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;controls.enablePan=true;controls.screenSpacePanning=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,.9,0);controls.minDistance=.35;controls.maxDistance=8;
 const loader=new GLTFLoader();let current=null,loadToken=0;
+const skinTonePicker=document.getElementById('female-skin-tone-select');
+function applyCharacterSkinTone(root,hex){
+ if(!root||!hex)return;
+ root.traverse(object=>{
+  if(!object.isMesh)return;
+  const source=Array.isArray(object.material)?object.material:[object.material];
+  if(!object.userData.optimumSkinToneBase)object.userData.optimumSkinToneBase=source.map(m=>m?.clone?.()||m);
+  const recolor=m=>{if(!m)return m;const clone=m.clone();if(clone.color)clone.color.set(hex);return clone;};
+  object.material=Array.isArray(object.material)?object.userData.optimumSkinToneBase.map(recolor):recolor(object.userData.optimumSkinToneBase[0]);
+ });
+}
+skinTonePicker?.addEventListener('change',()=>{if(!current){status.textContent='Load a character before choosing a skin tone.';return;}applyCharacterSkinTone(current,skinTonePicker.value);});
+
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
 let animationFrameId=null;
