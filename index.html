@@ -516,7 +516,7 @@ const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement
 const loader=new STLLoader();let current=null,loadToken=0;
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+function animate(){requestAnimationFrame(animate);controls.update();updateRingGizmo();renderer.render(scene,camera);}animate();
 function frameMesh(mesh){mesh.geometry.computeBoundingBox();const bounds=mesh.geometry.boundingBox,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());mesh.geometry.translate(-center.x,-center.y,-center.z);const maxDim=Math.max(size.x,size.y,size.z)||1;updateFloorGrid(maxDim,size.y);const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.5;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.0001,maxDim/10000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.15;controls.maxDistance=maxDim*10;controls.update();}
 picker.addEventListener('change',async()=>{const part=parts[Number(picker.value)];if(!part)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+part.label+'…';try{const geometry=await loader.loadAsync(part.url);if(token!==loadToken){geometry.dispose();return;}geometry.computeVertexNormals();const material=new THREE.MeshStandardMaterial({color:0xb8c3d2,metalness:.28,roughness:.52,side:THREE.DoubleSide});const mesh=new THREE.Mesh(geometry,material);mesh.name=part.label;if(current){scene.remove(current);current.geometry.dispose();current.material.dispose();}current=mesh;scene.add(mesh);frameMesh(mesh);status.textContent=part.label+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load this STL. Check the connection and try again.';}});
 
@@ -538,10 +538,27 @@ const rotateObjectButton=document.querySelector('#parts-control-centre .cc-row[a
 const rotateViewButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
 let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
+
+const ringGizmo=new THREE.Group();scene.add(ringGizmo);ringGizmo.visible=false;
+const ringA=new THREE.Mesh(new THREE.TorusGeometry(1,.012,8,96),new THREE.MeshBasicMaterial({color:0x35b8ff,depthTest:false}));
+const ringB=new THREE.Mesh(new THREE.TorusGeometry(1,.012,8,96),new THREE.MeshBasicMaterial({color:0xffb347,depthTest:false}));
+ringA.rotation.y=Math.PI/2;ringB.rotation.x=Math.PI/2;ringGizmo.add(ringA,ringB);ringGizmo.renderOrder=20;
+function updateRingGizmo(){
+ if(!selectedObject||!rotateObjectMode){ringGizmo.visible=false;return;}
+ selectedObject.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(selectedObject);
+ if(bounds.isEmpty()){ringGizmo.visible=false;return;}
+ const center=bounds.getCenter(new THREE.Vector3()),sphere=bounds.getBoundingSphere(new THREE.Sphere());
+ ringGizmo.position.copy(center);
+ const radius=Math.max(sphere.radius*.9,.12);
+ ringA.scale.setScalar(radius);ringB.scale.setScalar(radius);
+ ringGizmo.visible=true;
+}
+
 function setSelected(object){
   selectedObject=object||null;
   if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
-  if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
+  if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}updateRingGizmo();
 }
 function updateInteractionModes(){
   controls.enabled=rotateView&&!moveMode&&!rotateObjectMode;
