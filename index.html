@@ -157,23 +157,42 @@ zoomInButton.disabled=false;zoomOutButton.disabled=false;
 zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
-let moveMode=false,selectedObject=null,selectionBox=null,dragState=null;
+const rotateViewButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
+let moveMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
 function setSelected(object){
   selectedObject=object||null;
   if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
   if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
 }
-function setMoveMode(on){
-  moveMode=!!on;controls.enabled=!moveMode;
+function updateInteractionModes(){
+  controls.enabled=rotateView&&!moveMode;
   moveButton.setAttribute('aria-pressed',String(moveMode));
   moveButton.textContent=moveMode?'Move Mode: ON':'Select Item / Move';
   moveButton.style.background=moveMode?'#244d78':'';
-  if(!moveMode)dragState=null;
-  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it. Tap the button again to rotate the view.':'Move mode off. Drag to rotate the view.';
+  rotateViewButton.setAttribute('aria-pressed',String(rotateView));
+  rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';
+  rotateViewButton.style.background=rotateView?'#244d78':'';
 }
-moveButton.disabled=false;
+function setMoveMode(on){
+  moveMode=!!on;
+  if(moveMode)rotateView=false;
+  else rotateView=true;
+  if(!moveMode)dragState=null;
+  updateInteractionModes();
+  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
+}
+function setRotateView(on){
+  rotateView=!!on;
+  if(rotateView)moveMode=false;
+  if(!moveMode)dragState=null;
+  updateInteractionModes();
+  if(status)status.textContent=rotateView?'View rotation on. Drag to rotate the camera.':'View rotation off.';
+}
+moveButton.disabled=false;rotateViewButton.disabled=false;
+updateInteractionModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));
+rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',event=>{
   if(!moveMode||!current)return;
   const rect=renderer.domElement.getBoundingClientRect();
@@ -256,23 +275,42 @@ zoomInButton.disabled=false;zoomOutButton.disabled=false;
 zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#female-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
-let moveMode=false,selectedObject=null,selectionBox=null,dragState=null;
+const rotateViewButton=document.querySelector('#female-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
+let moveMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
 function setSelected(object){
   selectedObject=object||null;
   if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
   if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
 }
-function setMoveMode(on){
-  moveMode=!!on;controls.enabled=!moveMode;
+function updateInteractionModes(){
+  controls.enabled=rotateView&&!moveMode;
   moveButton.setAttribute('aria-pressed',String(moveMode));
   moveButton.textContent=moveMode?'Move Mode: ON':'Select Item / Move';
   moveButton.style.background=moveMode?'#244d78':'';
-  if(!moveMode)dragState=null;
-  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it. Tap the button again to rotate the view.':'Move mode off. Drag to rotate the view.';
+  rotateViewButton.setAttribute('aria-pressed',String(rotateView));
+  rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';
+  rotateViewButton.style.background=rotateView?'#244d78':'';
 }
-moveButton.disabled=false;
+function setMoveMode(on){
+  moveMode=!!on;
+  if(moveMode)rotateView=false;
+  else rotateView=true;
+  if(!moveMode)dragState=null;
+  updateInteractionModes();
+  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
+}
+function setRotateView(on){
+  rotateView=!!on;
+  if(rotateView)moveMode=false;
+  if(!moveMode)dragState=null;
+  updateInteractionModes();
+  if(status)status.textContent=rotateView?'View rotation on. Drag to rotate the camera.':'View rotation off.';
+}
+moveButton.disabled=false;rotateViewButton.disabled=false;
+updateInteractionModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));
+rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',event=>{
   if(!moveMode||!current)return;
   const rect=renderer.domElement.getBoundingClientRect();
@@ -353,23 +391,42 @@ zoomInButton.disabled=false;zoomOutButton.disabled=false;
 zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
-let moveMode=false,selectedObject=null,selectionBox=null,dragState=null;
+const rotateViewButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
+let moveMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
 function setSelected(object){
   selectedObject=object||null;
   if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
   if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
 }
-function setMoveMode(on){
-  moveMode=!!on;controls.enabled=!moveMode;
+function updateInteractionModes(){
+  controls.enabled=rotateView&&!moveMode;
   moveButton.setAttribute('aria-pressed',String(moveMode));
   moveButton.textContent=moveMode?'Move Mode: ON':'Select Item / Move';
   moveButton.style.background=moveMode?'#244d78':'';
-  if(!moveMode)dragState=null;
-  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it. Tap the button again to rotate the view.':'Move mode off. Drag to rotate the view.';
+  rotateViewButton.setAttribute('aria-pressed',String(rotateView));
+  rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';
+  rotateViewButton.style.background=rotateView?'#244d78':'';
 }
-moveButton.disabled=false;
+function setMoveMode(on){
+  moveMode=!!on;
+  if(moveMode)rotateView=false;
+  else rotateView=true;
+  if(!moveMode)dragState=null;
+  updateInteractionModes();
+  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
+}
+function setRotateView(on){
+  rotateView=!!on;
+  if(rotateView)moveMode=false;
+  if(!moveMode)dragState=null;
+  updateInteractionModes();
+  if(status)status.textContent=rotateView?'View rotation on. Drag to rotate the camera.':'View rotation off.';
+}
+moveButton.disabled=false;rotateViewButton.disabled=false;
+updateInteractionModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));
+rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',event=>{
   if(!moveMode||!current)return;
   const rect=renderer.domElement.getBoundingClientRect();
