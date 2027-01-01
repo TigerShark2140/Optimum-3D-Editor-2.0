@@ -184,12 +184,6 @@ function updateInteractionModes(){
   rotateObjectButton.setAttribute('aria-pressed',String(rotateObjectMode));
   rotateObjectButton.textContent=rotateObjectMode?'Rotate Object: ON':'Rotate Object';
   rotateObjectButton.style.background=rotateObjectMode?'#244d78':'';
-  rotateObjectButton.setAttribute('aria-pressed',String(rotateObjectMode));
-  rotateObjectButton.textContent=rotateObjectMode?'Rotate Object: ON':'Rotate Object';
-  rotateObjectButton.style.background=rotateObjectMode?'#244d78':'';
-  rotateObjectButton.setAttribute('aria-pressed',String(rotateObjectMode));
-  rotateObjectButton.textContent=rotateObjectMode?'Rotate Object: ON':'Rotate Object';
-  rotateObjectButton.style.background=rotateObjectMode?'#244d78':'';
   rotateViewButton.setAttribute('aria-pressed',String(rotateView));
   rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';
   rotateViewButton.style.background=rotateView?'#244d78':'';
@@ -197,10 +191,9 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode){rotateView=false;rotateObjectMode=false;}
-  else {rotateView=true;focusCameraOnItem();}
-  if(!moveMode)dragState=null;
+  else {rotateView=true;rotateObjectMode=false;dragState=null;focusCameraOnItem();}
   updateInteractionModes();
-  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
+  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off.';
 }
 function focusCameraOnItem(){
   if(!current)return;
@@ -220,40 +213,26 @@ function setRotateObject(on){
     rotateObjectMode=false;updateInteractionModes();return;
   }
   rotateObjectMode=!!on;
-  if(rotateObjectMode){moveMode=false;rotateView=false;dragState=null;}
-  else {rotateView=true;}
-  updateInteractionModes();
-  if(status)status.textContent=rotateObjectMode?'Rotate Object on: drag across the item to rotate it.':'Rotate Object off.';
-}
-function setRotateObject(on){
-  if(on&&!selectedObject){
-    if(status)status.textContent='Select an item first using Select Item / Move.';
-    rotateObjectMode=false;updateInteractionModes();return;
+  if(rotateObjectMode){
+    moveMode=true;
+    rotateView=false;
+    dragState=null;
+  }else{
+    moveMode=true;
+    rotateView=false;
+    dragState=null;
   }
-  rotateObjectMode=!!on;
-  if(rotateObjectMode){moveMode=false;rotateView=false;dragState=null;}
-  else {rotateView=true;}
   updateInteractionModes();
-  if(status)status.textContent=rotateObjectMode?'Rotate Object on: drag across the item to rotate it.':'Rotate Object off.';
-}
-function setRotateObject(on){
-  if(on&&!selectedObject){
-    if(status)status.textContent='Select an item first using Select Item / Move.';
-    rotateObjectMode=false;updateInteractionModes();return;
-  }
-  rotateObjectMode=!!on;
-  if(rotateObjectMode){moveMode=false;rotateView=false;dragState=null;}
-  else {rotateView=true;}
-  updateInteractionModes();
-  if(status)status.textContent=rotateObjectMode?'Rotate Object on: drag across the item to rotate it.':'Rotate Object off.';
+  if(status)status.textContent=rotateObjectMode?'Rotate Object on: selected item stays selected. Drag across it to rotate.':'Rotate Object off. Your selection is preserved.';
 }
 function setRotateView(on){
   rotateView=!!on;
   if(rotateView){
-    moveMode=false;rotateObjectMode=false;rotateObjectMode=false;rotateObjectMode=false;
+    moveMode=false;
+    rotateObjectMode=false;
+    dragState=null;
     focusCameraOnItem();
   }
-  if(!moveMode)dragState=null;
   updateInteractionModes();
   if(status)status.textContent=rotateView?'View rotation on. Camera will orbit around the selected item.':'View rotation off.';
 }
@@ -389,6 +368,9 @@ function updateInteractionModes(){
   moveButton.setAttribute('aria-pressed',String(moveMode));
   moveButton.textContent=moveMode?'Move Mode: ON':'Select Item / Move';
   moveButton.style.background=moveMode?'#244d78':'';
+  rotateObjectButton.setAttribute('aria-pressed',String(rotateObjectMode));
+  rotateObjectButton.textContent=rotateObjectMode?'Rotate Object: ON':'Rotate Object';
+  rotateObjectButton.style.background=rotateObjectMode?'#244d78':'';
   rotateViewButton.setAttribute('aria-pressed',String(rotateView));
   rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';
   rotateViewButton.style.background=rotateView?'#244d78':'';
@@ -396,10 +378,9 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode){rotateView=false;rotateObjectMode=false;}
-  else {rotateView=true;focusCameraOnItem();}
-  if(!moveMode)dragState=null;
+  else {rotateView=true;rotateObjectMode=false;dragState=null;focusCameraOnItem();}
   updateInteractionModes();
-  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
+  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off.';
 }
 function focusCameraOnItem(){
   if(!current)return;
@@ -413,13 +394,32 @@ function focusCameraOnItem(){
   controls.target.copy(center);
   controls.update();
 }
+function setRotateObject(on){
+  if(on&&!selectedObject){
+    if(status)status.textContent='Select an item first using Select Item / Move.';
+    rotateObjectMode=false;updateInteractionModes();return;
+  }
+  rotateObjectMode=!!on;
+  if(rotateObjectMode){
+    moveMode=true;
+    rotateView=false;
+    dragState=null;
+  }else{
+    moveMode=true;
+    rotateView=false;
+    dragState=null;
+  }
+  updateInteractionModes();
+  if(status)status.textContent=rotateObjectMode?'Rotate Object on: selected item stays selected. Drag across it to rotate.':'Rotate Object off. Your selection is preserved.';
+}
 function setRotateView(on){
   rotateView=!!on;
   if(rotateView){
     moveMode=false;
+    rotateObjectMode=false;
+    dragState=null;
     focusCameraOnItem();
   }
-  if(!moveMode)dragState=null;
   updateInteractionModes();
   if(status)status.textContent=rotateView?'View rotation on. Camera will orbit around the selected item.':'View rotation off.';
 }
@@ -553,6 +553,9 @@ function updateInteractionModes(){
   moveButton.setAttribute('aria-pressed',String(moveMode));
   moveButton.textContent=moveMode?'Move Mode: ON':'Select Item / Move';
   moveButton.style.background=moveMode?'#244d78':'';
+  rotateObjectButton.setAttribute('aria-pressed',String(rotateObjectMode));
+  rotateObjectButton.textContent=rotateObjectMode?'Rotate Object: ON':'Rotate Object';
+  rotateObjectButton.style.background=rotateObjectMode?'#244d78':'';
   rotateViewButton.setAttribute('aria-pressed',String(rotateView));
   rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';
   rotateViewButton.style.background=rotateView?'#244d78':'';
@@ -560,10 +563,9 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode){rotateView=false;rotateObjectMode=false;}
-  else {rotateView=true;focusCameraOnItem();}
-  if(!moveMode)dragState=null;
+  else {rotateView=true;rotateObjectMode=false;dragState=null;focusCameraOnItem();}
   updateInteractionModes();
-  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
+  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off.';
 }
 function focusCameraOnItem(){
   if(!current)return;
@@ -577,13 +579,32 @@ function focusCameraOnItem(){
   controls.target.copy(center);
   controls.update();
 }
+function setRotateObject(on){
+  if(on&&!selectedObject){
+    if(status)status.textContent='Select an item first using Select Item / Move.';
+    rotateObjectMode=false;updateInteractionModes();return;
+  }
+  rotateObjectMode=!!on;
+  if(rotateObjectMode){
+    moveMode=true;
+    rotateView=false;
+    dragState=null;
+  }else{
+    moveMode=true;
+    rotateView=false;
+    dragState=null;
+  }
+  updateInteractionModes();
+  if(status)status.textContent=rotateObjectMode?'Rotate Object on: selected item stays selected. Drag across it to rotate.':'Rotate Object off. Your selection is preserved.';
+}
 function setRotateView(on){
   rotateView=!!on;
   if(rotateView){
     moveMode=false;
+    rotateObjectMode=false;
+    dragState=null;
     focusCameraOnItem();
   }
-  if(!moveMode)dragState=null;
   updateInteractionModes();
   if(status)status.textContent=rotateView?'View rotation on. Camera will orbit around the selected item.':'View rotation off.';
 }
