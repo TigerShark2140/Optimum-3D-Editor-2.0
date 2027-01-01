@@ -68,12 +68,12 @@
 </div>
 <div class="cc-row cc-two" aria-label="Selection and rotation"><button class="cc-button" type="button" disabled>Select Item / Move</button><button class="cc-button" type="button" disabled>Rotate View</button></div>
 <div class="cc-row cc-four" aria-label="Remove and erase">
-<button class="cc-button" type="button" disabled>Remove Item</button><button class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button class="cc-button" type="button" disabled>Eraser</button>
+<button class="cc-button" type="button" disabled>Remove Item</button><button id="female-reset-erased" class="cc-button" type="button">Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button id="female-eraser" class="cc-button" type="button">Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
 <label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="female-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="female-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="female-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
 </div>
-<div class="cc-line"><label for="female-control-centre-brush">Brush / Eraser Size</label><input id="female-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30" disabled></div>
+<div class="cc-line"><label for="female-control-centre-brush">Brush / Eraser Size <span id="female-brush-size-value">30%</span></label><input id="female-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30"></div>
 <div class="cc-line"><label for="female-control-centre-overall-size">Overall Size</label><input id="female-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
 <div class="cc-row cc-two" aria-label="Mesh tools"><button class="cc-button" type="button" disabled>Weld Mesh</button><button class="cc-button" type="button" disabled>Extract Selected Surface</button></div>
 <div class="cc-row cc-two" aria-label="Save actions"><button class="cc-button" type="button" disabled>Save Changes</button><button class="cc-button" type="button" disabled>Save as New Part / Model</button></div>
@@ -92,12 +92,12 @@
 </div>
 <div class="cc-row cc-two" aria-label="Selection and rotation"><button class="cc-button" type="button" disabled>Select Item / Move</button><button class="cc-button" type="button" disabled>Rotate View</button></div>
 <div class="cc-row cc-four" aria-label="Remove and erase">
-<button class="cc-button" type="button" disabled>Remove Item</button><button class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button class="cc-button" type="button" disabled>Eraser</button>
+<button class="cc-button" type="button" disabled>Remove Item</button><button id="parts-reset-erased" class="cc-button" type="button">Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button id="parts-eraser" class="cc-button" type="button">Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
 <label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="parts-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="parts-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="parts-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
 </div>
-<div class="cc-line"><label for="parts-control-centre-brush">Brush / Eraser Size</label><input id="parts-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30" disabled></div>
+<div class="cc-line"><label for="parts-control-centre-brush">Brush / Eraser Size <span id="parts-brush-size-value">30%</span></label><input id="parts-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30"></div>
 <div class="cc-line"><label for="parts-control-centre-overall-size">Overall Size</label><input id="parts-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
 <div class="cc-row cc-two" aria-label="Mesh tools"><button class="cc-button" type="button" disabled>Weld Mesh</button><button class="cc-button" type="button" disabled>Extract Selected Surface</button></div>
 <div class="cc-row cc-two" aria-label="Save actions"><button class="cc-button" type="button" disabled>Save Changes</button><button class="cc-button" type="button" disabled>Save as New Part / Model</button></div>
@@ -265,83 +265,57 @@ function resetMalePaint(){
 }
 resetPaintButton.addEventListener('click',resetMalePaint);
 
-// Surface eraser: restores painted triangles to their original neutral colour.
-// The brush radius is shared with the Control Centre size slider.
+// Geometry eraser: physically removes triangles from the active mesh. Undo/Reset retain restorable geometry.
 const eraserButton=document.getElementById('male-eraser');
 const resetErasedButton=document.getElementById('male-reset-erased');
 const brushSizeSlider=document.getElementById('male-control-centre-brush');
-const brushSizeValue=document.getElementById('male-brush-size-value');
-const erasedOriginals=new Map();
+const brushSizeValue=document.getElementById('male-brush-size-value')||document.createElement('span');
+let eraserMode=false,eraserPointerId=null;
+const erasedBaseGeometry=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
  if(eraserMode){paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
- updateModes();
- eraserButton.setAttribute('aria-pressed',String(eraserMode));
- eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';
- eraserButton.style.background=eraserMode?'#244d78':'';
- status.textContent=eraserMode?'Eraser on: drag across painted areas to restore their original colour. Adjust Brush / Eraser Size below.':'Eraser off.';
+ updateModes();eraserButton.setAttribute('aria-pressed',String(eraserMode));
+ eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';eraserButton.style.background=eraserMode?'#244d78':'';
+ status.textContent=eraserMode?'Eraser on: drag across the mesh to permanently remove triangles.':'Eraser off.';
 }
+eraserButton.disabled=false;resetErasedButton.disabled=false;brushSizeSlider.disabled=false;
 eraserButton.addEventListener('click',()=>setEraserMode(!eraserMode));
-brushSizeSlider.addEventListener('input',()=>{
- brushSizeValue.textContent=brushSizeSlider.value+'%';
- status.textContent='Brush / Eraser size set to '+brushSizeSlider.value+'%.';
-});
-function eraseAt(clientX,clientY){
- const rect=renderer.domElement.getBoundingClientRect();
- pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);
- raycaster.setFromCamera(pointer,camera);
- const hits=raycaster.intersectObject(current,true);
- if(!hits.length)return;
- const hit=hits[0],mesh=hit.object;
- if(!mesh?.isMesh||!Number.isInteger(hit.faceIndex))return;
- preparePaintMesh(mesh);
- const attr=mesh.geometry.attributes.color;
- if(!attr)return;
- const original=paintOriginals.get(mesh);
- if(!erasedOriginals.has(mesh))erasedOriginals.set(mesh,new Map());
- const saved=erasedOriginals.get(mesh);
- const box=new THREE.Box3().setFromObject(current),modelSize=Math.max(box.getSize(new THREE.Vector3()).length(),.01);
- const radius=modelSize*(Number(brushSizeSlider.value)/100)*.075;
- const hitPoint=hit.point.clone(),count=Math.floor(attr.count/3);
- const before=new Map();
- for(let face=0;face<count;face++){
-  const start=face*3,centroid=new THREE.Vector3()
-   .fromBufferAttribute(mesh.geometry.attributes.position,start)
-   .add(new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,start+1))
-   .add(new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,start+2)).multiplyScalar(1/3);
-  mesh.localToWorld(centroid);
-  if(face!==hit.faceIndex&&centroid.distanceTo(hitPoint)>radius)continue;
-  const values=[0,1,2].map(i=>[attr.getX(start+i),attr.getY(start+i),attr.getZ(start+i)]);
-  if(values.every(v=>Math.abs(v[0]-1)<.0001&&Math.abs(v[1]-1)<.0001&&Math.abs(v[2]-1)<.0001))continue;
-  before.set(face,values);
-  if(!saved.has(face))saved.set(face,values);
-  for(let i=0;i<3;i++)attr.setXYZ(start+i,1,1,1);
- }
- if(!before.size)return;
- attr.needsUpdate=true;
- const apply=map=>{for(const [face,values] of map)for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...values[i]);attr.needsUpdate=true;};
- const after=new Map([...before.keys()].map(face=>[face,[[1,1,1],[1,1,1],[1,1,1]]]));
- window.__optimumEditHistory?.male?.record('Erase painted area',()=>apply(before),()=>apply(after));
- status.textContent='Erased painted surface area. Undo can restore it; Reset Erased Area restores all erased paint.';
+brushSizeSlider.addEventListener('input',()=>{brushSizeValue.textContent=brushSizeSlider.value+'%';status.textContent='Brush / Eraser size set to '+brushSizeSlider.value+'%.';});
+function geometryWithoutFaces(source,removed){
+ const faceCount=Math.floor(source.attributes.position.count/3),kept=[];
+ for(let face=0;face<faceCount;face++)if(!removed.has(face))kept.push(face);
+ if(!kept.length){status.textContent='The eraser cannot remove the entire mesh. Keep at least one triangle.';return null;}
+ const out=new THREE.BufferGeometry();
+ for(const name in source.attributes){const a=source.attributes[name],size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.setAttribute(name,new THREE.BufferAttribute(merged,size,a.normalized));}
+ for(const name in source.morphAttributes){out.morphAttributes[name]=[];for(const a of source.morphAttributes[name]){const size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.morphAttributes[name].push(new THREE.BufferAttribute(merged,size,a.normalized));}}
+ out.morphTargetsRelative=source.morphTargetsRelative;
+ const materialFor=face=>{for(const g of source.groups)if(face*3>=g.start&&face*3<g.start+g.count)return g.materialIndex||0;return 0;};
+ let runStart=0,last=null;for(let i=0;i<kept.length;i++){const m=materialFor(kept[i]);if(last===null){last=m;runStart=i;}else if(m!==last){out.addGroup(runStart*3,(i-runStart)*3,last);runStart=i;last=m;}}
+ if(last!==null)out.addGroup(runStart*3,(kept.length-runStart)*3,last);
+ out.computeBoundingBox();out.computeBoundingSphere();return out;
 }
-resetErasedButton.disabled=false;
+function replaceMeshGeometry(mesh,g){mesh.geometry=g;const rec=paintOriginals.get(mesh);if(rec)rec.paintGeometry=g;}
+function eraseAt(clientX,clientY){
+ const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
+ const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
+ const mesh=hit.object;preparePaintMesh(mesh);const geometry=mesh.geometry,positions=geometry.attributes.position,faceCount=Math.floor(positions.count/3);
+ const box=new THREE.Box3().setFromObject(current),modelSize=Math.max(box.getSize(new THREE.Vector3()).length(),.01),radius=modelSize*(Number(brushSizeSlider.value)/100)*.075,point=hit.point.clone(),remove=new Set();
+ for(let face=0;face<faceCount;face++){const start=face*3,c=new THREE.Vector3().fromBufferAttribute(positions,start).add(new THREE.Vector3().fromBufferAttribute(positions,start+1)).add(new THREE.Vector3().fromBufferAttribute(positions,start+2)).multiplyScalar(1/3);mesh.localToWorld(c);if(face===hit.faceIndex||c.distanceTo(point)<=radius)remove.add(face);}
+ const next=geometryWithoutFaces(geometry,remove);if(!next)return;if(!erasedBaseGeometry.has(mesh))erasedBaseGeometry.set(mesh,geometry);replaceMeshGeometry(mesh,next);
+ const apply=g=>replaceMeshGeometry(mesh,g);window.__optimumEditHistory?.male?.record('Delete mesh triangles',()=>apply(geometry),()=>apply(next));
+ status.textContent='Removed '+remove.size+' actual mesh triangles. Undo restores them.';
+}
+renderer.domElement.addEventListener('pointerdown',e=>{if(!eraserMode||!current)return;eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();});
+renderer.domElement.addEventListener('pointermove',e=>{if(eraserMode&&eraserPointerId===e.pointerId){eraseAt(e.clientX,e.clientY);e.preventDefault();}});
+const finishErase=e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;};
+renderer.domElement.addEventListener('pointerup',finishErase);renderer.domElement.addEventListener('pointercancel',finishErase);
 resetErasedButton.addEventListener('click',()=>{
- if(!erasedOriginals.size){status.textContent='There are no erased paint areas to restore.';return;}
- const before=new Map();
- for(const [mesh,faces] of erasedOriginals){
-  const attr=mesh.geometry?.attributes?.color;if(!attr)continue;
-  const values=new Map();
-  for(const face of faces.keys())values.set(face,[0,1,2].map(i=>[attr.getX(face*3+i),attr.getY(face*3+i),attr.getZ(face*3+i)]));
-  before.set(mesh,values);
-  for(const [face,originalValues] of faces)for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...originalValues[i]);
-  attr.needsUpdate=true;
- }
- const restore=state=>{for(const [mesh,faces] of state){const attr=mesh.geometry?.attributes?.color;if(!attr)continue;for(const [face,values] of faces)for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...values[i]);attr.needsUpdate=true;}};
- const after=new Map([...erasedOriginals].map(([mesh,faces])=>[mesh,new Map(faces)]));
- erasedOriginals.clear();
- window.__optimumEditHistory?.male?.record('Reset erased areas',()=>restore(before),()=>restore(after));
- status.textContent='Erased areas restored. Original paint colours are back.';
+ if(!erasedBaseGeometry.size){status.textContent='There are no deleted triangles to restore.';return;}
+ const before=new Map(),after=new Map();for(const [mesh,base] of erasedBaseGeometry){before.set(mesh,mesh.geometry);after.set(mesh,base);replaceMeshGeometry(mesh,base);}erasedBaseGeometry.clear();
+ const apply=map=>{for(const [mesh,g] of map)replaceMeshGeometry(mesh,g);};window.__optimumEditHistory?.male?.record('Reset erased triangles',()=>apply(before),()=>apply(after));
+ status.textContent='Deleted mesh triangles restored.';
 });
 window.__optimumMaleViewer={loadedModel:()=>current?.name||null,modelChoices:Object.keys(sources)};
 </script>
@@ -433,6 +407,59 @@ function resetFemalePaint(){
  status.textContent='Paint reset. Original model appearance restored.';
 }
 resetPaintButton.addEventListener('click',resetFemalePaint);
+// Geometry eraser: physically removes triangles from the active mesh. Undo/Reset retain restorable geometry.
+const eraserButton=document.getElementById('female-eraser');
+const resetErasedButton=document.getElementById('female-reset-erased');
+const brushSizeSlider=document.getElementById('female-control-centre-brush');
+const brushSizeValue=document.getElementById('female-brush-size-value')||document.createElement('span');
+let eraserMode=false,eraserPointerId=null;
+const erasedBaseGeometry=new Map();
+function setEraserMode(on){
+ eraserMode=!!on;
+ if(eraserMode){paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ else rotateView=true;
+ updateModes();eraserButton.setAttribute('aria-pressed',String(eraserMode));
+ eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';eraserButton.style.background=eraserMode?'#244d78':'';
+ status.textContent=eraserMode?'Eraser on: drag across the mesh to permanently remove triangles.':'Eraser off.';
+}
+eraserButton.disabled=false;resetErasedButton.disabled=false;brushSizeSlider.disabled=false;
+eraserButton.addEventListener('click',()=>setEraserMode(!eraserMode));
+brushSizeSlider.addEventListener('input',()=>{brushSizeValue.textContent=brushSizeSlider.value+'%';status.textContent='Brush / Eraser size set to '+brushSizeSlider.value+'%.';});
+function geometryWithoutFaces(source,removed){
+ const faceCount=Math.floor(source.attributes.position.count/3),kept=[];
+ for(let face=0;face<faceCount;face++)if(!removed.has(face))kept.push(face);
+ if(!kept.length){status.textContent='The eraser cannot remove the entire mesh. Keep at least one triangle.';return null;}
+ const out=new THREE.BufferGeometry();
+ for(const name in source.attributes){const a=source.attributes[name],size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.setAttribute(name,new THREE.BufferAttribute(merged,size,a.normalized));}
+ for(const name in source.morphAttributes){out.morphAttributes[name]=[];for(const a of source.morphAttributes[name]){const size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.morphAttributes[name].push(new THREE.BufferAttribute(merged,size,a.normalized));}}
+ out.morphTargetsRelative=source.morphTargetsRelative;
+ const materialFor=face=>{for(const g of source.groups)if(face*3>=g.start&&face*3<g.start+g.count)return g.materialIndex||0;return 0;};
+ let runStart=0,last=null;for(let i=0;i<kept.length;i++){const m=materialFor(kept[i]);if(last===null){last=m;runStart=i;}else if(m!==last){out.addGroup(runStart*3,(i-runStart)*3,last);runStart=i;last=m;}}
+ if(last!==null)out.addGroup(runStart*3,(kept.length-runStart)*3,last);
+ out.computeBoundingBox();out.computeBoundingSphere();return out;
+}
+function replaceMeshGeometry(mesh,g){mesh.geometry=g;const rec=paintOriginals.get(mesh);if(rec)rec.paintGeometry=g;}
+function eraseAt(clientX,clientY){
+ const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
+ const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
+ const mesh=hit.object;preparePaintMesh(mesh);const geometry=mesh.geometry,positions=geometry.attributes.position,faceCount=Math.floor(positions.count/3);
+ const box=new THREE.Box3().setFromObject(current),modelSize=Math.max(box.getSize(new THREE.Vector3()).length(),.01),radius=modelSize*(Number(brushSizeSlider.value)/100)*.075,point=hit.point.clone(),remove=new Set();
+ for(let face=0;face<faceCount;face++){const start=face*3,c=new THREE.Vector3().fromBufferAttribute(positions,start).add(new THREE.Vector3().fromBufferAttribute(positions,start+1)).add(new THREE.Vector3().fromBufferAttribute(positions,start+2)).multiplyScalar(1/3);mesh.localToWorld(c);if(face===hit.faceIndex||c.distanceTo(point)<=radius)remove.add(face);}
+ const next=geometryWithoutFaces(geometry,remove);if(!next)return;if(!erasedBaseGeometry.has(mesh))erasedBaseGeometry.set(mesh,geometry);replaceMeshGeometry(mesh,next);
+ const apply=g=>replaceMeshGeometry(mesh,g);window.__optimumEditHistory?.female?.record('Delete mesh triangles',()=>apply(geometry),()=>apply(next));
+ status.textContent='Removed '+remove.size+' actual mesh triangles. Undo restores them.';
+}
+renderer.domElement.addEventListener('pointerdown',e=>{if(!eraserMode||!current)return;eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();});
+renderer.domElement.addEventListener('pointermove',e=>{if(eraserMode&&eraserPointerId===e.pointerId){eraseAt(e.clientX,e.clientY);e.preventDefault();}});
+const finishErase=e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;};
+renderer.domElement.addEventListener('pointerup',finishErase);renderer.domElement.addEventListener('pointercancel',finishErase);
+resetErasedButton.addEventListener('click',()=>{
+ if(!erasedBaseGeometry.size){status.textContent='There are no deleted triangles to restore.';return;}
+ const before=new Map(),after=new Map();for(const [mesh,base] of erasedBaseGeometry){before.set(mesh,mesh.geometry);after.set(mesh,base);replaceMeshGeometry(mesh,base);}erasedBaseGeometry.clear();
+ const apply=map=>{for(const [mesh,g] of map)replaceMeshGeometry(mesh,g);};window.__optimumEditHistory?.female?.record('Reset erased triangles',()=>apply(before),()=>apply(after));
+ status.textContent='Deleted mesh triangles restored.';
+});
+
 const moveButton=document.querySelector('#female-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateViewButton=document.querySelector('#female-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
 let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[];
@@ -587,6 +614,59 @@ function resetPartsPaint(){
  status.textContent='Paint reset. Original part appearance restored.';
 }
 resetPaintButton.addEventListener('click',resetPartsPaint);
+// Geometry eraser: physically removes triangles from the active mesh. Undo/Reset retain restorable geometry.
+const eraserButton=document.getElementById('parts-eraser');
+const resetErasedButton=document.getElementById('parts-reset-erased');
+const brushSizeSlider=document.getElementById('parts-control-centre-brush');
+const brushSizeValue=document.getElementById('parts-brush-size-value')||document.createElement('span');
+let eraserMode=false,eraserPointerId=null;
+const erasedBaseGeometry=new Map();
+function setEraserMode(on){
+ eraserMode=!!on;
+ if(eraserMode){paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ else rotateView=true;
+ updateModes();eraserButton.setAttribute('aria-pressed',String(eraserMode));
+ eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';eraserButton.style.background=eraserMode?'#244d78':'';
+ status.textContent=eraserMode?'Eraser on: drag across the mesh to permanently remove triangles.':'Eraser off.';
+}
+eraserButton.disabled=false;resetErasedButton.disabled=false;brushSizeSlider.disabled=false;
+eraserButton.addEventListener('click',()=>setEraserMode(!eraserMode));
+brushSizeSlider.addEventListener('input',()=>{brushSizeValue.textContent=brushSizeSlider.value+'%';status.textContent='Brush / Eraser size set to '+brushSizeSlider.value+'%.';});
+function geometryWithoutFaces(source,removed){
+ const faceCount=Math.floor(source.attributes.position.count/3),kept=[];
+ for(let face=0;face<faceCount;face++)if(!removed.has(face))kept.push(face);
+ if(!kept.length){status.textContent='The eraser cannot remove the entire mesh. Keep at least one triangle.';return null;}
+ const out=new THREE.BufferGeometry();
+ for(const name in source.attributes){const a=source.attributes[name],size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.setAttribute(name,new THREE.BufferAttribute(merged,size,a.normalized));}
+ for(const name in source.morphAttributes){out.morphAttributes[name]=[];for(const a of source.morphAttributes[name]){const size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.morphAttributes[name].push(new THREE.BufferAttribute(merged,size,a.normalized));}}
+ out.morphTargetsRelative=source.morphTargetsRelative;
+ const materialFor=face=>{for(const g of source.groups)if(face*3>=g.start&&face*3<g.start+g.count)return g.materialIndex||0;return 0;};
+ let runStart=0,last=null;for(let i=0;i<kept.length;i++){const m=materialFor(kept[i]);if(last===null){last=m;runStart=i;}else if(m!==last){out.addGroup(runStart*3,(i-runStart)*3,last);runStart=i;last=m;}}
+ if(last!==null)out.addGroup(runStart*3,(kept.length-runStart)*3,last);
+ out.computeBoundingBox();out.computeBoundingSphere();return out;
+}
+function replaceMeshGeometry(mesh,g){mesh.geometry=g;const rec=paintOriginals.get(mesh);if(rec)rec.paintGeometry=g;}
+function eraseAt(clientX,clientY){
+ const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
+ const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
+ const mesh=hit.object;preparePaintMesh(mesh);const geometry=mesh.geometry,positions=geometry.attributes.position,faceCount=Math.floor(positions.count/3);
+ const box=new THREE.Box3().setFromObject(current),modelSize=Math.max(box.getSize(new THREE.Vector3()).length(),.01),radius=modelSize*(Number(brushSizeSlider.value)/100)*.075,point=hit.point.clone(),remove=new Set();
+ for(let face=0;face<faceCount;face++){const start=face*3,c=new THREE.Vector3().fromBufferAttribute(positions,start).add(new THREE.Vector3().fromBufferAttribute(positions,start+1)).add(new THREE.Vector3().fromBufferAttribute(positions,start+2)).multiplyScalar(1/3);mesh.localToWorld(c);if(face===hit.faceIndex||c.distanceTo(point)<=radius)remove.add(face);}
+ const next=geometryWithoutFaces(geometry,remove);if(!next)return;if(!erasedBaseGeometry.has(mesh))erasedBaseGeometry.set(mesh,geometry);replaceMeshGeometry(mesh,next);
+ const apply=g=>replaceMeshGeometry(mesh,g);window.__optimumEditHistory?.parts?.record('Delete mesh triangles',()=>apply(geometry),()=>apply(next));
+ status.textContent='Removed '+remove.size+' actual mesh triangles. Undo restores them.';
+}
+renderer.domElement.addEventListener('pointerdown',e=>{if(!eraserMode||!current)return;eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();});
+renderer.domElement.addEventListener('pointermove',e=>{if(eraserMode&&eraserPointerId===e.pointerId){eraseAt(e.clientX,e.clientY);e.preventDefault();}});
+const finishErase=e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;};
+renderer.domElement.addEventListener('pointerup',finishErase);renderer.domElement.addEventListener('pointercancel',finishErase);
+resetErasedButton.addEventListener('click',()=>{
+ if(!erasedBaseGeometry.size){status.textContent='There are no deleted triangles to restore.';return;}
+ const before=new Map(),after=new Map();for(const [mesh,base] of erasedBaseGeometry){before.set(mesh,mesh.geometry);after.set(mesh,base);replaceMeshGeometry(mesh,base);}erasedBaseGeometry.clear();
+ const apply=map=>{for(const [mesh,g] of map)replaceMeshGeometry(mesh,g);};window.__optimumEditHistory?.parts?.record('Reset erased triangles',()=>apply(before),()=>apply(after));
+ status.textContent='Deleted mesh triangles restored.';
+});
+
 const moveButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateViewButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
 let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[];
