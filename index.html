@@ -220,7 +220,7 @@ const paintTrianglesButton=document.getElementById('male-paint-triangles');
 const paintOriginals=new Map();
 function setPaintMode(on){
  paintTrianglesMode=!!on;
- if(paintTrianglesMode){moveMode=false;rotateView=false;dragState=null;}
+ if(paintTrianglesMode){eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
  updateModes();
  paintTrianglesButton.setAttribute('aria-pressed',String(paintTrianglesMode));
@@ -274,7 +274,7 @@ const brushSizeValue=document.getElementById('male-brush-size-value');
 const erasedOriginals=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
- if(eraserMode){paintTrianglesMode=false;moveMode=false;rotateView=false;dragState=null;}
+ if(eraserMode){paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
  updateModes();
  eraserButton.setAttribute('aria-pressed',String(eraserMode));
