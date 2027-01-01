@@ -199,7 +199,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;
  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
- setSelected(hits[0].object);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
+ setSelected(current);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
  dragState={pointerId:e.pointerId,start:selectedObject.position.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
