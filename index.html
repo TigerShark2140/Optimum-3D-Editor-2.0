@@ -47,7 +47,7 @@
 <button class="cc-button" type="button" disabled>Remove Item</button><button class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button class="cc-button" type="button" disabled>Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
-<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input type="color" value="#c9917c" disabled aria-label="Universal colour wheel"></label><button class="cc-button" type="button" disabled>Reset Paint</button><button class="cc-button" type="button" disabled>Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
+<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="male-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="male-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="male-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
 </div>
 <div class="cc-line"><label for="male-control-centre-brush">Brush / Eraser Size</label><input id="male-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30" disabled></div>
 <div class="cc-line"><label for="male-control-centre-overall-size">Overall Size</label><input id="male-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
@@ -162,7 +162,7 @@ zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateViewButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
-let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[];
+let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[],paintTrianglesMode=false;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3(),gizmoRaycaster=new THREE.Raycaster();
 function clearGizmo(){if(!gizmo)return;scene.remove(gizmo);gizmo.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});gizmo=null;hitRings=[];}
 function updateGizmo(){
@@ -186,7 +186,7 @@ function updateGizmo(){
  gizmo.position.copy(center);gizmo.scale.setScalar(radius);gizmo.visible=true;
 }
 function setSelected(o){selectedObject=o||null;if(selectedObject)updateGizmo();else clearGizmo();}
-function updateModes(){controls.enabled=rotateView&&!moveMode;moveButton.setAttribute('aria-pressed',String(moveMode));moveButton.textContent=moveMode?'Select / Move: ON':'Select Item / Move';moveButton.style.background=moveMode?'#244d78':'';rotateViewButton.setAttribute('aria-pressed',String(rotateView));rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';rotateViewButton.style.background=rotateView?'#244d78':'';}
+function updateModes(){controls.enabled=rotateView&&!moveMode&&!paintTrianglesMode;moveButton.setAttribute('aria-pressed',String(moveMode));moveButton.textContent=moveMode?'Select / Move: ON':'Select Item / Move';moveButton.style.background=moveMode?'#244d78':'';rotateViewButton.setAttribute('aria-pressed',String(rotateView));rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';rotateViewButton.style.background=rotateView?'#244d78':'';}
 function focusCameraOnItem(){if(!current)return;current.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(selectedObject||current);if(bounds.isEmpty())return;const center=bounds.getCenter(new THREE.Vector3()),shift=center.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(center);controls.update();}
 function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=null;}else{rotateView=true;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=moveMode?'Tap an item to select it. Drag the item to move it, or drag one of its three rings to rotate it.':'Move mode off.';}
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
@@ -194,6 +194,7 @@ moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',e=>{
  const rect=renderer.domElement.getBoundingClientRect();
+ if(paintTrianglesMode&&current){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const painted=raycaster.intersectObject(current,true);if(painted.length)paintTriangle(painted[0].object,painted[0].faceIndex);e.preventDefault();return;}
  if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;
  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
@@ -208,6 +209,60 @@ renderer.domElement.addEventListener('pointermove',e=>{
 });
 function finishMove(e){if(!dragState||dragState.pointerId!==e.pointerId)return;const state=dragState;dragState=null;if(!state.moved||!selectedObject)return;const target=selectedObject,history=window.__optimumEditHistory?.['male'];if(state.mode==='rotate'){const old=state.quaternion.clone(),next=target.quaternion.clone(),apply=q=>{target.quaternion.copy(q);target.updateMatrixWorld(true);updateGizmo();};history?.record('Rotate selected item',()=>apply(old),()=>apply(next));if(status)status.textContent='Item rotated with the ring gizmo. Undo is available.';}else{const old=state.start.clone(),next=target.position.clone(),apply=p=>{target.position.copy(p);updateGizmo();};history?.record('Move selected item',()=>apply(old),()=>apply(next));if(status)status.textContent='Item moved. Undo is available.';}}
 renderer.domElement.addEventListener('pointerup',finishMove);renderer.domElement.addEventListener('pointercancel',finishMove);
+
+/* Precise per-triangle painting. Non-indexed paint geometry gives every
+   triangle its own three colour vertices, avoiding colour bleed. */
+const paintColour=document.getElementById('male-paint-colour');
+const resetPaintButton=document.getElementById('male-reset-paint');
+const paintTrianglesButton=document.getElementById('male-paint-triangles');
+const paintOriginals=new Map();
+function setPaintMode(on){
+ paintTrianglesMode=!!on;
+ if(paintTrianglesMode){moveMode=false;rotateView=false;dragState=null;}
+ else rotateView=true;
+ updateModes();
+ paintTrianglesButton.setAttribute('aria-pressed',String(paintTrianglesMode));
+ paintTrianglesButton.textContent=paintTrianglesMode?'Paint Triangles: ON':'Paint Triangles';
+ paintTrianglesButton.style.background=paintTrianglesMode?'#244d78':'';
+ status.textContent=paintTrianglesMode?'Paint mode on: tap an individual triangle to colour it.':'Triangle paint mode off.';
+}
+paintTrianglesButton.disabled=false;resetPaintButton.disabled=false;
+paintTrianglesButton.addEventListener('click',()=>setPaintMode(!paintTrianglesMode));
+function preparePaintMesh(mesh){
+ if(paintOriginals.has(mesh))return;
+ const originalGeometry=mesh.geometry,originalMaterial=mesh.material;
+ const geometry=originalGeometry.toNonIndexed();
+ const colours=new Float32Array(geometry.attributes.position.count*3);colours.fill(1);
+ geometry.setAttribute('color',new THREE.BufferAttribute(colours,3));
+ const clone=m=>{const result=m.clone();result.vertexColors=true;return result;};
+ const material=Array.isArray(originalMaterial)?originalMaterial.map(clone):clone(originalMaterial);
+ paintOriginals.set(mesh,{geometry:originalGeometry,material:originalMaterial,paintGeometry:geometry,paintMaterial:material});
+ mesh.geometry=geometry;mesh.material=material;
+}
+function paintTriangle(mesh,faceIndex){
+ if(!mesh?.isMesh||faceIndex===undefined||faceIndex===null)return;
+ preparePaintMesh(mesh);
+ const attr=mesh.geometry.attributes.color,start=faceIndex*3;
+ if(start+2>=attr.count)return;
+ const before=[0,1,2].map(i=>[attr.getX(start+i),attr.getY(start+i),attr.getZ(start+i)]);
+ const colour=new THREE.Color(paintColour.value),after=[0,1,2].map(()=>[colour.r,colour.g,colour.b]);
+ const apply=values=>{for(let i=0;i<3;i++)attr.setXYZ(start+i,...values[i]);attr.needsUpdate=true;};
+ apply(after);
+ window.__optimumEditHistory?.male?.record('Paint triangle',()=>apply(before),()=>apply(after));
+ status.textContent='Triangle painted. Tap another triangle or switch paint mode off.';
+}
+function resetMalePaint(){
+ for(const [mesh,original] of paintOriginals){
+  if(mesh.geometry===original.paintGeometry){
+   mesh.geometry=original.geometry;mesh.material=original.material;original.paintGeometry.dispose();
+   if(Array.isArray(original.paintMaterial))original.paintMaterial.forEach(m=>m.dispose());else original.paintMaterial.dispose();
+  }
+ }
+ paintOriginals.clear();window.__optimumEditHistory?.male?.clear();
+ status.textContent='Paint reset. Original model appearance restored.';
+}
+resetPaintButton.addEventListener('click',resetMalePaint);
+
 window.__optimumMaleViewer={loadedModel:()=>current?.name||null,modelChoices:Object.keys(sources)};
 </script>
 
