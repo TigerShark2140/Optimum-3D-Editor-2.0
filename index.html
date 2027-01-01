@@ -192,6 +192,20 @@ function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=n
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
 moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
+const removeEditedPartButton=document.querySelector('#male-control-centre .cc-row[aria-label="Remove and erase"] button:first-child');
+removeEditedPartButton.disabled=false;
+removeEditedPartButton.addEventListener('click',()=>{
+ if(!current||!selectedObject||selectedObject===current||!selectedObject.userData?.optimumEditedPart||!selectedObject.parent){
+  status.textContent='Select an attached edited part first. The main character model is protected.';
+  return;
+ }
+ const item=selectedObject,parent=item.parent,history=window.__optimumEditHistory?.['male'];
+ const restore=()=>{if(item.parent!==parent)parent.add(item);setSelected(item);};
+ const detach=()=>{if(item.parent)item.parent.remove(item);setSelected(null);dragState=null;};
+ detach();history?.record('Remove edited part',restore,detach);
+ status.textContent='Edited part removed from this viewer. Undo restores it; the saved library part is unchanged.';
+});
+
 renderer.domElement.addEventListener('pointerdown',e=>{
  const rect=renderer.domElement.getBoundingClientRect();
  if(eraserMode&&current){eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();return;}
@@ -199,7 +213,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(!paintBrushMode&&selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;
  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
- setSelected(current);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
+ let target=hits[0].object;while(target&&target!==current&&!target.userData?.optimumEditedPart)target=target.parent;setSelected(target&&target!==current?target:current);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
  dragState={pointerId:e.pointerId,start:selectedObject.position.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
 });
 renderer.domElement.addEventListener('pointerup',e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;});
@@ -571,6 +585,20 @@ function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=n
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
 moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
+const removeEditedPartButton=document.querySelector('#female-control-centre .cc-row[aria-label="Remove and erase"] button:first-child');
+removeEditedPartButton.disabled=false;
+removeEditedPartButton.addEventListener('click',()=>{
+ if(!current||!selectedObject||selectedObject===current||!selectedObject.userData?.optimumEditedPart||!selectedObject.parent){
+  status.textContent='Select an attached edited part first. The main character model is protected.';
+  return;
+ }
+ const item=selectedObject,parent=item.parent,history=window.__optimumEditHistory?.['female'];
+ const restore=()=>{if(item.parent!==parent)parent.add(item);setSelected(item);};
+ const detach=()=>{if(item.parent)item.parent.remove(item);setSelected(null);dragState=null;};
+ detach();history?.record('Remove edited part',restore,detach);
+ status.textContent='Edited part removed from this viewer. Undo restores it; the saved library part is unchanged.';
+});
+
 renderer.domElement.addEventListener('pointerdown',e=>{
  const rect=renderer.domElement.getBoundingClientRect();
  if(paintTrianglesMode&&current){
@@ -583,7 +611,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  if(!paintBrushMode&&selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;
  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
- setSelected(current);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
+ let target=hits[0].object;while(target&&target!==current&&!target.userData?.optimumEditedPart)target=target.parent;setSelected(target&&target!==current?target:current);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
  dragState={pointerId:e.pointerId,start:selectedObject.position.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
