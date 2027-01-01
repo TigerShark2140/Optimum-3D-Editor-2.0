@@ -348,7 +348,7 @@ const brushSizeValue=document.getElementById('male-brush-size-value')||document.
 const erasedBaseGeometry=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
- if(eraserMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ if(eraserMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateObjectMode=false;rotateView=false;restoreSelectionHighlight();updateGizmo();dragState=null;}
  else rotateView=true;
  updateModes();eraserButton.setAttribute('aria-pressed',String(eraserMode));
  eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';eraserButton.style.background=eraserMode?'#244d78':'';
@@ -858,7 +858,7 @@ const rotateViewButton=document.getElementById('parts-rotate-view');
 let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[];
 let highlightedObject=null,highlightedOriginalMaterial=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3(),gizmoRaycaster=new THREE.Raycaster();
-function restoreSelectionHighlight(){if(!highlightedObject)return;highlightedObject.material=highlightedOriginalMaterial;highlightedObject=null;highlightedOriginalMaterial=null;}
+function restoreSelectionHighlight(){if(!highlightedObject)return;const tinted=highlightedObject.material;if(Array.isArray(tinted))tinted.forEach(m=>m.dispose());else tinted?.dispose();highlightedObject.material=highlightedOriginalMaterial;highlightedObject=null;highlightedOriginalMaterial=null;}
 function applySelectionHighlight(){if(!selectedObject||!moveMode||highlightedObject===selectedObject)return;restoreSelectionHighlight();const original=selectedObject.material;if(!original)return;const tint=material=>{const m=material.clone();if(m.emissive){m.emissive.set(0x174dff);m.emissiveIntensity=.72;}else if(m.color)m.color.set(0x397bff);return m;};highlightedOriginalMaterial=original;selectedObject.material=Array.isArray(original)?original.map(tint):tint(original);highlightedObject=selectedObject;}
 function clearGizmo(){if(!gizmo)return;scene.remove(gizmo);gizmo.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});gizmo=null;hitRings=[];}
 function updateGizmo(){
