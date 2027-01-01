@@ -972,14 +972,14 @@ closeMeshAccept.addEventListener('click',()=>{
  const preview=closeMeshPreview;if(!preview)return;const target=preview.target,accepted=preview.caps.filter(c=>c.checked);
  if(!accepted.length){status.textContent='Select at least one cap to accept.';return;}
  try{
-  const source=preview.original.clone().toNonIndexed(),positions=Array.from(source.attributes.position.array);
+  const source=preview.original.clone().toNonIndexed(),positions=Array.from(source.attributes.position.array);preview.original.dispose();source.dispose();
   for(const cap of accepted)positions.push(...cap.geometry.attributes.position.array);
   const next=new THREE.BufferGeometry();next.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));next.computeVertexNormals();next.computeBoundingBox();next.computeBoundingSphere();
   const before=triangleCount(target.geometry),after=triangleCount(next),old=target.geometry,newGeometry=next;
   const apply=geometry=>{target.geometry=geometry;target.geometry.computeVertexNormals();target.geometry.computeBoundingBox();target.geometry.computeBoundingSphere();};
   apply(newGeometry);const history=window.__optimumEditHistory?.parts;
   history?.record('Close mesh openings',()=>apply(old),()=>apply(newGeometry));
-  clearCloseMeshPreview();old.dispose();status.textContent='Accepted '+accepted.length+' cap(s). Triangles: '+before+' → '+after+'. Undo restores the original open mesh; save as a new part to keep the repair.';
+  clearCloseMeshPreview();status.textContent='Accepted '+accepted.length+' cap(s). Triangles: '+before+' → '+after+'. Undo restores the original open mesh; save as a new part to keep the repair.';
  }catch(error){console.error('Close Mesh accept failed',error);status.textContent='The selected caps could not be applied. The original part remains unchanged.';}
 });
 
