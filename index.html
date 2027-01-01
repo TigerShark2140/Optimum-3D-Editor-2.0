@@ -44,12 +44,12 @@
 </div>
 <div class="cc-row cc-two" aria-label="Selection and rotation"><button class="cc-button" type="button" disabled>Select Item / Move</button><button class="cc-button" type="button" disabled>Rotate View</button></div>
 <div class="cc-row cc-four" aria-label="Remove and erase">
-<button class="cc-button" type="button" disabled>Remove Item</button><button class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button class="cc-button" type="button" disabled>Eraser</button>
+<button class="cc-button" type="button" disabled>Remove Item</button><button id="male-reset-erased" class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button id="male-eraser" class="cc-button" type="button">Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
 <label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="male-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="male-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="male-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
 </div>
-<div class="cc-line"><label for="male-control-centre-brush">Brush / Eraser Size</label><input id="male-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30" disabled></div>
+<div class="cc-line"><label for="male-control-centre-brush">Brush / Eraser Size <span id="male-brush-size-value">30%</span></label><input id="male-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30"></div>
 <div class="cc-line"><label for="male-control-centre-overall-size">Overall Size</label><input id="male-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
 <div class="cc-row cc-two" aria-label="Mesh tools"><button class="cc-button" type="button" disabled>Weld Mesh</button><button class="cc-button" type="button" disabled>Extract Selected Surface</button></div>
 <div class="cc-row cc-two" aria-label="Save actions"><button class="cc-button" type="button" disabled>Save Changes</button><button class="cc-button" type="button" disabled>Save as New Part / Model</button></div>
@@ -162,7 +162,7 @@ zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateViewButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
-let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[],paintTrianglesMode=false;
+let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[],paintTrianglesMode=false,eraserMode=false,eraserPointerId=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3(),gizmoRaycaster=new THREE.Raycaster();
 function clearGizmo(){if(!gizmo)return;scene.remove(gizmo);gizmo.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});gizmo=null;hitRings=[];}
 function updateGizmo(){
@@ -186,7 +186,7 @@ function updateGizmo(){
  gizmo.position.copy(center);gizmo.scale.setScalar(radius);gizmo.visible=true;
 }
 function setSelected(o){selectedObject=o||null;if(selectedObject)updateGizmo();else clearGizmo();}
-function updateModes(){controls.enabled=rotateView&&!moveMode&&!paintTrianglesMode;moveButton.setAttribute('aria-pressed',String(moveMode));moveButton.textContent=moveMode?'Select / Move: ON':'Select Item / Move';moveButton.style.background=moveMode?'#244d78':'';rotateViewButton.setAttribute('aria-pressed',String(rotateView));rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';rotateViewButton.style.background=rotateView?'#244d78':'';}
+function updateModes(){controls.enabled=rotateView&&!moveMode&&!paintTrianglesMode&&!eraserMode;moveButton.setAttribute('aria-pressed',String(moveMode));moveButton.textContent=moveMode?'Select / Move: ON':'Select Item / Move';moveButton.style.background=moveMode?'#244d78':'';rotateViewButton.setAttribute('aria-pressed',String(rotateView));rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';rotateViewButton.style.background=rotateView?'#244d78':'';}
 function focusCameraOnItem(){if(!current)return;current.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(selectedObject||current);if(bounds.isEmpty())return;const center=bounds.getCenter(new THREE.Vector3()),shift=center.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(center);controls.update();}
 function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=null;}else{rotateView=true;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=moveMode?'Tap an item to select it. Drag the item to move it, or drag one of its three rings to rotate it.':'Move mode off.';}
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
@@ -194,6 +194,7 @@ moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',e=>{
  const rect=renderer.domElement.getBoundingClientRect();
+ if(eraserMode&&current){eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();return;}
  if(paintTrianglesMode&&current){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const painted=raycaster.intersectObject(current,true);if(painted.length)paintTriangle(painted[0].object,painted[0].faceIndex);e.preventDefault();return;}
  if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;
@@ -202,13 +203,14 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  dragState={pointerId:e.pointerId,start:selectedObject.position.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();
 });
 renderer.domElement.addEventListener('pointermove',e=>{
+ if(eraserMode&&eraserPointerId===e.pointerId){eraseAt(e.clientX,e.clientY);e.preventDefault();return;}
  if(!dragState||!selectedObject||dragState.pointerId!==e.pointerId)return;
  if(dragState.mode==='rotate'){const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y,axis=dragState.axis,angle=axis.x?dy*.012:axis.y?dx*.012:(dx-dy)*.012;selectedObject.rotateOnWorldAxis(axis,angle);dragState.x=e.clientX;dragState.y=e.clientY;dragState.moved=dragState.moved||Math.abs(dx)+Math.abs(dy)>0;updateGizmo();e.preventDefault();return;}
  if(!moveMode)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
  if(raycaster.ray.intersectPlane(dragPlane,worldPoint)){const parent=selectedObject.parent,local=parent?parent.worldToLocal(worldPoint.clone()):worldPoint.clone();if(local.distanceTo(dragState.start)>.002)dragState.moved=true;selectedObject.position.copy(local);updateGizmo();}e.preventDefault();
 });
 function finishMove(e){if(!dragState||dragState.pointerId!==e.pointerId)return;const state=dragState;dragState=null;if(!state.moved||!selectedObject)return;const target=selectedObject,history=window.__optimumEditHistory?.['male'];if(state.mode==='rotate'){const old=state.quaternion.clone(),next=target.quaternion.clone(),apply=q=>{target.quaternion.copy(q);target.updateMatrixWorld(true);updateGizmo();};history?.record('Rotate selected item',()=>apply(old),()=>apply(next));if(status)status.textContent='Item rotated with the ring gizmo. Undo is available.';}else{const old=state.start.clone(),next=target.position.clone(),apply=p=>{target.position.copy(p);updateGizmo();};history?.record('Move selected item',()=>apply(old),()=>apply(next));if(status)status.textContent='Item moved. Undo is available.';}}
-renderer.domElement.addEventListener('pointerup',finishMove);renderer.domElement.addEventListener('pointercancel',finishMove);
+renderer.domElement.addEventListener('pointerup',e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;finishMove(e);});renderer.domElement.addEventListener('pointercancel',e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;finishMove(e);});
 
 /* Precise per-triangle painting. Non-indexed paint geometry gives every
    triangle its own three colour vertices, avoiding colour bleed. */
@@ -263,6 +265,84 @@ function resetMalePaint(){
 }
 resetPaintButton.addEventListener('click',resetMalePaint);
 
+// Surface eraser: restores painted triangles to their original neutral colour.
+// The brush radius is shared with the Control Centre size slider.
+const eraserButton=document.getElementById('male-eraser');
+const resetErasedButton=document.getElementById('male-reset-erased');
+const brushSizeSlider=document.getElementById('male-control-centre-brush');
+const brushSizeValue=document.getElementById('male-brush-size-value');
+const erasedOriginals=new Map();
+function setEraserMode(on){
+ eraserMode=!!on;
+ if(eraserMode){paintTrianglesMode=false;moveMode=false;rotateView=false;dragState=null;}
+ else rotateView=true;
+ updateModes();
+ eraserButton.setAttribute('aria-pressed',String(eraserMode));
+ eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';
+ eraserButton.style.background=eraserMode?'#244d78':'';
+ status.textContent=eraserMode?'Eraser on: drag across painted areas to restore their original colour. Adjust Brush / Eraser Size below.':'Eraser off.';
+}
+eraserButton.addEventListener('click',()=>setEraserMode(!eraserMode));
+brushSizeSlider.addEventListener('input',()=>{
+ brushSizeValue.textContent=brushSizeSlider.value+'%';
+ status.textContent='Brush / Eraser size set to '+brushSizeSlider.value+'%.';
+});
+function eraseAt(clientX,clientY){
+ const rect=renderer.domElement.getBoundingClientRect();
+ pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);
+ raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObject(current,true);
+ if(!hits.length)return;
+ const hit=hits[0],mesh=hit.object;
+ if(!mesh?.isMesh||!Number.isInteger(hit.faceIndex))return;
+ preparePaintMesh(mesh);
+ const attr=mesh.geometry.attributes.color;
+ if(!attr)return;
+ const original=paintOriginals.get(mesh);
+ if(!erasedOriginals.has(mesh))erasedOriginals.set(mesh,new Map());
+ const saved=erasedOriginals.get(mesh);
+ const box=new THREE.Box3().setFromObject(current),modelSize=Math.max(box.getSize(new THREE.Vector3()).length(),.01);
+ const radius=modelSize*(Number(brushSizeSlider.value)/100)*.075;
+ const hitPoint=hit.point.clone(),count=Math.floor(attr.count/3);
+ const before=new Map();
+ for(let face=0;face<count;face++){
+  const start=face*3,centroid=new THREE.Vector3()
+   .fromBufferAttribute(mesh.geometry.attributes.position,start)
+   .add(new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,start+1))
+   .add(new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,start+2)).multiplyScalar(1/3);
+  mesh.localToWorld(centroid);
+  if(face!==hit.faceIndex&&centroid.distanceTo(hitPoint)>radius)continue;
+  const values=[0,1,2].map(i=>[attr.getX(start+i),attr.getY(start+i),attr.getZ(start+i)]);
+  if(values.every(v=>Math.abs(v[0]-1)<.0001&&Math.abs(v[1]-1)<.0001&&Math.abs(v[2]-1)<.0001))continue;
+  before.set(face,values);
+  if(!saved.has(face))saved.set(face,values);
+  for(let i=0;i<3;i++)attr.setXYZ(start+i,1,1,1);
+ }
+ if(!before.size)return;
+ attr.needsUpdate=true;
+ const apply=map=>{for(const [face,values] of map)for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...values[i]);attr.needsUpdate=true;};
+ const after=new Map([...before.keys()].map(face=>[face,[[1,1,1],[1,1,1],[1,1,1]]]));
+ window.__optimumEditHistory?.male?.record('Erase painted area',()=>apply(before),()=>apply(after));
+ status.textContent='Erased painted surface area. Undo can restore it; Reset Erased Area restores all erased paint.';
+}
+resetErasedButton.disabled=false;
+resetErasedButton.addEventListener('click',()=>{
+ if(!erasedOriginals.size){status.textContent='There are no erased paint areas to restore.';return;}
+ const before=new Map();
+ for(const [mesh,faces] of erasedOriginals){
+  const attr=mesh.geometry?.attributes?.color;if(!attr)continue;
+  const values=new Map();
+  for(const face of faces.keys())values.set(face,[0,1,2].map(i=>[attr.getX(face*3+i),attr.getY(face*3+i),attr.getZ(face*3+i)]));
+  before.set(mesh,values);
+  for(const [face,originalValues] of faces)for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...originalValues[i]);
+  attr.needsUpdate=true;
+ }
+ const restore=state=>{for(const [mesh,faces] of state){const attr=mesh.geometry?.attributes?.color;if(!attr)continue;for(const [face,values] of faces)for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...values[i]);attr.needsUpdate=true;}};
+ const after=new Map([...erasedOriginals].map(([mesh,faces])=>[mesh,new Map(faces)]));
+ erasedOriginals.clear();
+ window.__optimumEditHistory?.male?.record('Reset erased areas',()=>restore(before),()=>restore(after));
+ status.textContent='Erased areas restored. Original paint colours are back.';
+});
 window.__optimumMaleViewer={loadedModel:()=>current?.name||null,modelChoices:Object.keys(sources)};
 </script>
 
