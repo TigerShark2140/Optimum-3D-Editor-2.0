@@ -1017,7 +1017,7 @@ closeMeshButton.addEventListener('click',()=>{
   const g=current.geometry;
   const count=triangleCount(g);
   if(count>25000)throw new Error('This part has '+count.toLocaleString()+' triangles. To protect iPhone memory, Close Mesh is limited to 25,000 triangles per pass for now. No changes were made.');
-  if(Object.keys(g.attributes).some(k=>!['position','normal'].includes(k)))throw new Error('This part has extra mesh attributes that this first repair pass cannot safely preserve.');
+  if(Object.keys(g.attributes).some(k=>!['position','normal','color'].includes(k)))throw new Error('This part has mesh attributes beyond position, normals, and vertex colour that this repair pass cannot safely preserve.');
   const found=findBoundaryLoops(g);if(!found.loops.length){status.textContent='No open boundary loops were detected on the selected part.';return;}
   const caps=found.loops.map((loop,i)=>{const cap=makeFlatCap(loop,found.coords),material=new THREE.MeshBasicMaterial({color:0x35d6a0,transparent:true,opacity:.62,side:THREE.DoubleSide,depthWrite:false});const preview=new THREE.Mesh(cap.geometry,material);preview.renderOrder=20;scene.add(preview);return {index:i+1,...cap,preview,loop,checked:true};});
   closeMeshPreview={target:current,original:current.geometry,caps};
@@ -1031,13 +1031,26 @@ closeMeshAccept.addEventListener('click',()=>{
  const preview=closeMeshPreview;if(!preview)return;const target=preview.target,accepted=preview.caps.filter(c=>c.checked);
  if(!accepted.length){status.textContent='Select at least one cap to accept.';return;}
  try{
-  const original=preview.original,base=original.index?original.toNonIndexed():original,basePositions=base.attributes.position.array;
-  const extraCount=accepted.reduce((sum,cap)=>sum+cap.geometry.attributes.position.count,0);
-  const positions=new Float32Array(basePositions.length+extraCount);positions.set(basePositions);
-  let offset=basePositions.length;
-  for(const cap of accepted){const data=cap.geometry.attributes.position.array;positions.set(data,offset);offset+=data.length;}
+  const original=preview.original,base=original.index?original.toNonIndexed():original;
+  const next=new THREE.BufferGeometry();
+  for(const [name,attribute] of Object.entries(base.attributes)){
+   if(name==='normal')continue;
+   const itemSize=attribute.itemSize,baseArray=attribute.array,extraValues=[];
+   for(const cap of accepted){
+    const count=cap.geometry.attributes.position.count;
+    if(name==='position'){extraValues.push(cap.geometry.attributes.position.array);continue;}
+    if(name==='color'){
+     const values=new Float32Array(count*itemSize);values.fill(1);extraValues.push(values);continue;
+    }
+    throw new Error('Unsupported attribute '+name+'. No changes were made.');
+   }
+   const extraLength=extraValues.reduce((sum,array)=>sum+array.length,0),combined=new baseArray.constructor(baseArray.length+extraLength);
+   combined.set(baseArray);let offset=baseArray.length;
+   for(const values of extraValues){combined.set(values,offset);offset+=values.length;}
+   next.setAttribute(name,new THREE.BufferAttribute(combined,itemSize,attribute.normalized));
+  }
   if(base!==original)base.dispose();
-  const next=new THREE.BufferGeometry();next.setAttribute('position',new THREE.BufferAttribute(positions,3));next.computeVertexNormals();next.computeBoundingBox();next.computeBoundingSphere();
+  next.computeVertexNormals();next.computeBoundingBox();next.computeBoundingSphere();
   const before=triangleCount(target.geometry),after=triangleCount(next),old=target.geometry,newGeometry=next;
   const apply=geometry=>{target.geometry=geometry;target.geometry.computeVertexNormals();target.geometry.computeBoundingBox();target.geometry.computeBoundingSphere();};
   apply(newGeometry);const history=window.__optimumEditHistory?.parts;
