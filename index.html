@@ -99,7 +99,7 @@
 </div>
 <div class="cc-line"><label for="parts-control-centre-brush">Brush / Eraser Size <span id="parts-brush-size-value">30%</span></label><input id="parts-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30"></div>
 <div class="cc-line"><label for="parts-control-centre-overall-size">Overall Size <span id="parts-overall-size-value">100%</span></label><input id="parts-control-centre-overall-size" class="cc-range" type="range" min="1" max="1000" step="1" value="100" disabled></div>
-<div class="cc-row cc-two" aria-label="Mesh tools"><button id="parts-weld-mesh" class="cc-button" type="button" disabled>Weld Mesh</button><button class="cc-button" type="button" disabled>Extract Selected Surface</button></div>
+<div class="cc-row cc-three" aria-label="Mesh tools"><button id="parts-close-mesh" class="cc-button" type="button" disabled>Close Mesh</button><button id="parts-weld-mesh" class="cc-button" type="button" disabled>Weld Mesh</button><button class="cc-button" type="button" disabled>Extract Selected Surface</button></div><div id="parts-close-mesh-panel" class="edited-library" hidden><strong>Close Mesh Preview</strong><p id="parts-close-mesh-summary" class="selector-note"></p><div id="parts-close-mesh-openings"></div><div class="cc-row cc-two"><button id="parts-close-mesh-accept" class="cc-button" type="button" disabled>Accept Checked Caps</button><button id="parts-close-mesh-cancel" class="cc-button" type="button">Cancel Preview</button></div></div>
 <div class="cc-row cc-two" aria-label="Save actions"><button class="cc-button" type="button" disabled>Save Changes</button><button id="parts-save-new" class="cc-button" type="button">Save as New Part</button></div>
 <div class="cc-line"><label for="parts-control-centre-category">Select Category</label><select id="parts-control-centre-category" class="cc-field"><option selected>Choose category</option><option>Eyes</option><option>Hair</option><option>Anatomy</option><option>Skin tones</option><option>Clothing</option></select></div>
 <div class="cc-line"><label for="parts-control-centre-title">Enter New Part / Model Title</label><input id="parts-control-centre-title" class="cc-field" type="text" placeholder="Enter title"></div>
@@ -911,6 +911,77 @@ const savedPicker=document.getElementById('parts-edited-parts'),deletePicker=doc
 const makeMaterialRecord=material=>{const one=m=>({color:m?.color?.getHex?.()??0xb8c3d2,metalness:m?.metalness??.28,roughness:m?.roughness??.52,side:m?.side??THREE.DoubleSide,transparent:m?.transparent??false,opacity:m?.opacity??1,vertexColors:m?.vertexColors??false});return Array.isArray(material)?material.map(one):one(material);};
 const makeSavedMesh=record=>{const geometry=new THREE.BufferGeometryLoader().parse(record.geometry),makeMaterial=m=>new THREE.MeshStandardMaterial({color:m?.color??0xb8c3d2,metalness:m?.metalness??.28,roughness:m?.roughness??.52,side:m?.side??THREE.DoubleSide,transparent:m?.transparent??false,opacity:m?.opacity??1,vertexColors:m?.vertexColors??false}),stored=record.material||{},material=Array.isArray(stored)?stored.map(makeMaterial):makeMaterial(stored),mesh=new THREE.Mesh(geometry,material),t=record.transform||{};mesh.name=record.title;if(t.position)mesh.position.fromArray(t.position);if(t.quaternion)mesh.quaternion.fromArray(t.quaternion);if(t.scale)mesh.scale.fromArray(t.scale);return mesh;};
 const addSavedButton=document.getElementById('parts-add-saved');savedPicker?.addEventListener('change',()=>{addSavedButton.disabled=!savedPicker.value;});addSavedButton?.addEventListener('click',async()=>{if(!savedPicker.value)return;try{const record=await window.__optimumLibrary.get(savedPicker.value);if(!record)return;const mesh=makeSavedMesh(record);mesh.userData.optimumPartsViewerItem=true;mesh.scale.multiplyScalar(.4);scene.add(mesh);current=mesh;frameMesh(mesh);setSelected(mesh);updateWeldAvailability();status.textContent=record.title+' added from your saved library. Existing parts remain in the viewing window.';}catch(error){console.error(error);status.textContent='Could not add that saved part.';}});
+
+
+// Close Mesh: inspect boundary loops on the one selected part and preview flat caps.
+// The original geometry is retained for Undo; no library record is modified.
+const closeMeshButton=document.getElementById('parts-close-mesh');
+const closeMeshPanel=document.getElementById('parts-close-mesh-panel');
+const closeMeshSummary=document.getElementById('parts-close-mesh-summary');
+const closeMeshOpenings=document.getElementById('parts-close-mesh-openings');
+const closeMeshAccept=document.getElementById('parts-close-mesh-accept');
+const closeMeshCancel=document.getElementById('parts-close-mesh-cancel');
+let closeMeshPreview=null;
+const triangleCount=g=>Math.floor((g.index?g.index.count:g.attributes.position.count)/3);
+function findBoundaryLoops(geometry){
+ const pos=geometry.attributes.position;if(!pos)throw new Error('This part has no position data.');
+ const keyOf=i=>{const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);return [x,y,z].map(v=>Math.round(v*1e6)).join(',');};
+ const vertexByKey=new Map(),coords=[],edges=new Map();
+ const getVertex=i=>{const key=keyOf(i);if(!vertexByKey.has(key)){vertexByKey.set(key,coords.length);coords.push(new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i)));}return vertexByKey.get(key);};
+ const index=geometry.index, count=index?index.count:pos.count, edgeAdd=(a,b)=>{if(a===b)return;const k=a<b?a+'|'+b:b+'|'+a;const e=edges.get(k);if(e)e.count++;else edges.set(k,{a,b,count:1});};
+ for(let i=0;i+2<count;i+=3){const a=getVertex(index?index.getX(i):i),b=getVertex(index?index.getX(i+1):i+1),c=getVertex(index?index.getX(i+2):i+2);edgeAdd(a,b);edgeAdd(b,c);edgeAdd(c,a);}
+ const adjacency=new Map(),boundary=[];
+ for(const e of edges.values())if(e.count===1){boundary.push(e);for(const [a,b] of [[e.a,e.b],[e.b,e.a]]){if(!adjacency.has(a))adjacency.set(a,[]);adjacency.get(a).push(b);}}
+ const unused=new Set(boundary.map(e=>e.a<e.b?e.a+'|'+e.b:e.b+'|'+e.a)),loops=[];
+ while(unused.size){const first=unused.values().next().value,[sa,sb]=first.split('|').map(Number),loop=[sa];let prev=sa,cur=sb;unused.delete(first);let guard=0;
+  while(cur!==sa&&guard++<boundary.length+2){loop.push(cur);const nexts=(adjacency.get(cur)||[]).filter(n=>n!==prev);if(nexts.length!==1)break;const next=nexts[0],k=cur<next?cur+'|'+next:next+'|'+cur;if(!unused.has(k)){if(next===sa)break;break;}unused.delete(k);prev=cur;cur=next;}
+  if(cur===sa&&loop.length>=3)loops.push(loop);
+ }
+ return {loops,coords};
+}
+function makeFlatCap(loop,coords){
+ const points=loop.map(i=>coords[i]),normal=new THREE.Vector3();
+ for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];normal.x+=(a.y-b.y)*(a.z+b.z);normal.y+=(a.z-b.z)*(a.x+b.x);normal.z+=(a.x-b.x)*(a.y+b.y);}
+ if(normal.lengthSq()<1e-14)throw new Error('An opening is too irregular to define a flat cap.');
+ normal.normalize();const origin=points[0],deviation=Math.max(...points.map(p=>Math.abs(normal.dot(p.clone().sub(origin)))));
+ const extent=Math.max(...points.map(p=>p.distanceTo(origin)),1e-9);
+ if(deviation>extent*.015)throw new Error('An opening is not flat enough for a simple cap.');
+ const ax=Math.abs(normal.x),ay=Math.abs(normal.y),az=Math.abs(normal.z),project=p=>ax>=ay&&ax>=az?new THREE.Vector2(p.y,p.z):ay>=az?new THREE.Vector2(p.x,p.z):new THREE.Vector2(p.x,p.y);
+ const contour=points.map(project),triangles=THREE.ShapeUtils.triangulateShape(contour,[]);
+ if(!triangles.length)throw new Error('The opening could not be triangulated safely.');
+ const vertices=[];for(const tri of triangles)for(const j of tri){const p=points[j];vertices.push(p.x,p.y,p.z);}
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();return {geometry,triangleCount:triangles.length,deviation,extent};
+}
+function clearCloseMeshPreview(){if(!closeMeshPreview)return;for(const item of closeMeshPreview.caps){scene.remove(item.preview);item.preview.geometry.dispose();item.preview.material.dispose();}closeMeshPreview=null;closeMeshPanel.hidden=true;closeMeshOpenings.innerHTML='';closeMeshAccept.disabled=true;}
+function refreshCloseMeshAvailability(){closeMeshButton.disabled=!(current&&current===selectedObject&&current.parent===scene&&current.geometry);}
+closeMeshButton.addEventListener('click',()=>{
+ clearCloseMeshPreview();
+ if(!current||current!==selectedObject||current.parent!==scene){status.textContent='Use Select Item / Move and select one part before closing its mesh.';return;}
+ try{
+  const g=current.geometry;if(Object.keys(g.attributes).some(k=>!['position','normal'].includes(k)))throw new Error('This part has extra mesh attributes that this first repair pass cannot safely preserve.');
+  const found=findBoundaryLoops(g);if(!found.loops.length){status.textContent='No open boundary loops were detected on the selected part.';return;}
+  const caps=found.loops.map((loop,i)=>{const cap=makeFlatCap(loop,found.coords),material=new THREE.MeshBasicMaterial({color:0x35d6a0,transparent:true,opacity:.62,side:THREE.DoubleSide,depthWrite:false});const preview=new THREE.Mesh(cap.geometry,material);preview.renderOrder=20;scene.add(preview);return {index:i+1,...cap,preview,loop,checked:true};});
+  closeMeshPreview={target:current,original:current.geometry.clone(),caps};
+  closeMeshSummary.textContent=caps.length+' opening(s) detected. Green surfaces are flat cap previews. Review each opening and uncheck any intentional opening you want to leave open.';
+  caps.forEach(cap=>{const row=document.createElement('label');row.className='cc-line';row.style.flexDirection='row';row.style.alignItems='center';row.style.gap='8px';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.addEventListener('change',()=>{cap.checked=check.checked;cap.preview.visible=cap.checked;closeMeshAccept.disabled=!caps.some(x=>x.checked);});const text=document.createElement('span');text.textContent='Opening '+cap.index+' — '+cap.triangleCount+' cap triangle(s)';row.append(check,text);closeMeshOpenings.appendChild(row);});
+  closeMeshAccept.disabled=false;closeMeshPanel.hidden=false;status.textContent='Review the green cap previews before accepting repairs.';
+ }catch(error){console.error('Close Mesh preview failed',error);status.textContent='Close Mesh could not safely preview this part: '+error.message;}
+});
+closeMeshCancel.addEventListener('click',()=>{clearCloseMeshPreview();status.textContent='Close Mesh preview cancelled. The part was not changed.';});
+closeMeshAccept.addEventListener('click',()=>{
+ const preview=closeMeshPreview;if(!preview)return;const target=preview.target,accepted=preview.caps.filter(c=>c.checked);
+ if(!accepted.length){status.textContent='Select at least one cap to accept.';return;}
+ try{
+  const source=preview.original.clone().toNonIndexed(),positions=Array.from(source.attributes.position.array);
+  for(const cap of accepted)positions.push(...cap.geometry.attributes.position.array);
+  const next=new THREE.BufferGeometry();next.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));next.computeVertexNormals();next.computeBoundingBox();next.computeBoundingSphere();
+  const before=triangleCount(target.geometry),after=triangleCount(next),old=target.geometry,newGeometry=next;
+  const apply=geometry=>{target.geometry=geometry;target.geometry.computeVertexNormals();target.geometry.computeBoundingBox();target.geometry.computeBoundingSphere();};
+  apply(newGeometry);const history=window.__optimumEditHistory?.parts;
+  history?.record('Close mesh openings',()=>apply(old),()=>apply(newGeometry));
+  clearCloseMeshPreview();old.dispose();status.textContent='Accepted '+accepted.length+' cap(s). Triangles: '+before+' → '+after+'. Undo restores the original open mesh; save as a new part to keep the repair.';
+ }catch(error){console.error('Close Mesh accept failed',error);status.textContent='The selected caps could not be applied. The original part remains unchanged.';}
+});
 
 function buildWeldedMesh(items){
  const sourceGeometries=[],materials=[];
