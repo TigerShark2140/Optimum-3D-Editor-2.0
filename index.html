@@ -92,9 +92,7 @@
 <div class="cc-row cc-four" aria-label="History and zoom">
 <button class="cc-button" type="button" disabled>Undo</button><button class="cc-button" type="button" disabled>Redo</button><button class="cc-button" type="button" disabled>− Zoom</button><button class="cc-button" type="button" disabled>＋ Zoom</button>
 </div>
-<div class="cc-row cc-three" aria-label="Selection and rotation">
-<button class="cc-button" type="button" disabled>Select Item / Move</button><button class="cc-button" type="button" disabled>Rotate Object</button><button class="cc-button" type="button" disabled>Rotate View</button>
-</div>
+<div class="cc-row cc-two" aria-label="Selection and rotation"><button class="cc-button" type="button" disabled>Select Item / Move</button><button class="cc-button" type="button" disabled>Rotate View</button></div>
 <div class="cc-row cc-four" aria-label="Remove and erase">
 <button class="cc-button" type="button" disabled>Remove Item</button><button class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button class="cc-button" type="button" disabled>Eraser</button>
 </div>
@@ -448,142 +446,35 @@ zoomInButton.disabled=false;zoomOutButton.disabled=false;
 zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
-const rotateObjectButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(2)');
-const rotateViewButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
-let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
-function setSelected(object){
-  selectedObject=object||null;
-  if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
-  if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
+const rotateViewButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
+let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[];
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3(),gizmoRaycaster=new THREE.Raycaster();
+function clearGizmo(){if(!gizmo)return;scene.remove(gizmo);gizmo.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});gizmo=null;hitRings=[];}
+function updateGizmo(){
+ if(!selectedObject){clearGizmo();return;}selectedObject.updateWorldMatrix(true,true);
+ const bounds=new THREE.Box3().setFromObject(selectedObject);if(bounds.isEmpty())return;
+ const center=bounds.getCenter(new THREE.Vector3()),radius=Math.max(bounds.getSize(new THREE.Vector3()).length()*.62,.12);
+ if(!gizmo){gizmo=new THREE.Group();gizmo.name='Three-axis rotation gizmo';
+  const ring=(axis,color,rotation)=>{const visual=new THREE.Mesh(new THREE.TorusGeometry(1,.035,12,128),new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,toneMapped:false}));visual.renderOrder=1001;visual.frustumCulled=false;if(rotation)visual.rotation.copy(rotation);gizmo.add(visual);
+   const hit=new THREE.Mesh(new THREE.TorusGeometry(1,.2,8,128),new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthTest:false,depthWrite:false}));hit.userData.axis=axis;hit.renderOrder=1002;hit.frustumCulled=false;if(rotation)hit.rotation.copy(rotation);gizmo.add(hit);hitRings.push(hit);};
+  ring(new THREE.Vector3(1,0,0),0x29d391,new THREE.Euler(0,Math.PI/2,0));ring(new THREE.Vector3(0,1,0),0x48b6ff,new THREE.Euler(Math.PI/2,0,0));ring(new THREE.Vector3(0,0,1),0x087dff,new THREE.Euler());scene.add(gizmo);}
+ gizmo.position.copy(center);gizmo.scale.setScalar(radius);gizmo.visible=true;
 }
-function updateInteractionModes(){
-  controls.enabled=rotateView&&!moveMode&&!rotateObjectMode;
-  moveButton.setAttribute('aria-pressed',String(moveMode));
-  moveButton.textContent=moveMode?'Move Mode: ON':'Select Item / Move';
-  moveButton.style.background=moveMode?'#244d78':'';
-  rotateObjectButton.setAttribute('aria-pressed',String(rotateObjectMode));
-  rotateObjectButton.textContent=rotateObjectMode?'Rotate Object: ON':'Rotate Object';
-  rotateObjectButton.style.background=rotateObjectMode?'#244d78':'';
-  rotateViewButton.setAttribute('aria-pressed',String(rotateView));
-  rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';
-  rotateViewButton.style.background=rotateView?'#244d78':'';
-}
-function setMoveMode(on){
-  moveMode=!!on;
-  if(moveMode){rotateView=false;rotateObjectMode=false;}
-  else {rotateView=true;rotateObjectMode=false;dragState=null;focusCameraOnItem();}
-  updateInteractionModes();
-  if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off.';
-}
-function focusCameraOnItem(){
-  if(!current)return;
-  current.updateMatrixWorld(true);
-  const focusObject=selectedObject||current;
-  const bounds=new THREE.Box3().setFromObject(focusObject);
-  if(bounds.isEmpty())return;
-  const center=bounds.getCenter(new THREE.Vector3());
-  const shift=center.clone().sub(controls.target);
-  camera.position.add(shift);
-  controls.target.copy(center);
-  controls.update();
-}
-function setRotateObject(on){
-  if(on&&!selectedObject){
-    if(status)status.textContent='Select an item first using Select Item / Move.';
-    rotateObjectMode=false;updateInteractionModes();return;
-  }
-  rotateObjectMode=!!on;
-  if(rotateObjectMode){
-    moveMode=true;
-    rotateView=false;
-    dragState=null;
-  }else{
-    moveMode=true;
-    rotateView=false;
-    dragState=null;
-  }
-  updateInteractionModes();
-  if(status)status.textContent=rotateObjectMode?'Rotate Object on: selected item stays selected. Drag across it to rotate.':'Rotate Object off. Your selection is preserved.';
-}
-function setRotateView(on){
-  rotateView=!!on;
-  if(rotateView){
-    moveMode=false;
-    rotateObjectMode=false;
-    dragState=null;
-    focusCameraOnItem();
-  }
-  updateInteractionModes();
-  if(status)status.textContent=rotateView?'View rotation on. Camera will orbit around the selected item.':'View rotation off.';
-}
-moveButton.disabled=false;rotateObjectButton.disabled=false;rotateViewButton.disabled=false;
-updateInteractionModes();
-moveButton.addEventListener('click',()=>setMoveMode(!moveMode));
-rotateObjectButton.addEventListener('click',()=>setRotateObject(!rotateObjectMode));
-rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
-renderer.domElement.addEventListener('pointerdown',event=>{
-  if(rotateObjectMode&&selectedObject){
-    const rect=renderer.domElement.getBoundingClientRect();
-    dragState={pointerId:event.pointerId,mode:'rotate',lastX:event.clientX,lastY:event.clientY,startQuaternion:selectedObject.quaternion.clone(),moved:false};
-    renderer.domElement.setPointerCapture(event.pointerId);event.preventDefault();return;
-  }
-  if(!moveMode||!current)return;
-  const rect=renderer.domElement.getBoundingClientRect();
-  pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
-  raycaster.setFromCamera(pointer,camera);
-  const hits=raycaster.intersectObject(current,true);
-  if(!hits.length){setSelected(null);return;}
-  setSelected(hits[0].object);
-  const startWorld=new THREE.Vector3();selectedObject.getWorldPosition(startWorld);
-  camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(startWorld);
-  dragState={pointerId:event.pointerId,startLocal:selectedObject.position.clone(),startWorld:startWorld.clone(),moved:false};
-  renderer.domElement.setPointerCapture(event.pointerId);
-  event.preventDefault();
-});
-renderer.domElement.addEventListener('pointermove',event=>{
-  if(!dragState||!selectedObject||dragState.pointerId!==event.pointerId)return;
-  if(dragState.mode==='rotate'&&rotateObjectMode){
-    const dx=event.clientX-dragState.lastX,dy=event.clientY-dragState.lastY;
-    selectedObject.rotateY(dx*.01);selectedObject.rotateX(dy*.01);
-    dragState.lastX=event.clientX;dragState.lastY=event.clientY;
-    dragState.moved=dragState.moved||Math.abs(dx)+Math.abs(dy)>0;
-    if(selectionBox)selectionBox.update();event.preventDefault();return;
-  }
-  if(!moveMode)return;
-  const rect=renderer.domElement.getBoundingClientRect();
-  pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
-  raycaster.setFromCamera(pointer,camera);
-  if(raycaster.ray.intersectPlane(dragPlane,worldPoint)){
-    const parent=selectedObject.parent;
-    const localPoint=parent?parent.worldToLocal(worldPoint.clone()):worldPoint.clone();
-    if(localPoint.distanceTo(dragState.startLocal)>.002)dragState.moved=true;
-    selectedObject.position.copy(localPoint);
-    if(selectionBox)selectionBox.update();
-  }
-  event.preventDefault();
-});
-function finishMove(event){
-  if(!dragState||dragState.pointerId!==event.pointerId)return;
-  const state=dragState;dragState=null;
-  if(state.moved&&selectedObject){
-    const target=selectedObject;
-    const history=window.__optimumEditHistory?.['parts'];
-    if(state.mode==='rotate'){
-      const oldQuaternion=state.startQuaternion.clone(),newQuaternion=target.quaternion.clone();
-      const apply=quaternion=>{target.quaternion.copy(quaternion);target.updateMatrixWorld(true);if(selectionBox)selectionBox.update();};
-      if(history)history.record('Rotate selected item',()=>apply(oldQuaternion),()=>apply(newQuaternion));
-      if(status)status.textContent='Item rotated. Undo is now available.';
-    }else{
-      const oldPosition=state.startLocal.clone(),newPosition=target.position.clone();
-      const apply=position=>{target.position.copy(position);if(selectionBox)selectionBox.update();};
-      if(history)history.record('Move selected item',()=>apply(oldPosition),()=>apply(newPosition));
-      if(status)status.textContent='Item moved. Undo is now available.';
-    }
-  }
-}
-renderer.domElement.addEventListener('pointerup',finishMove);
-renderer.domElement.addEventListener('pointercancel',finishMove);
+function setSelected(o){selectedObject=o||null;if(selectedObject)updateGizmo();else clearGizmo();}
+function updateModes(){controls.enabled=rotateView&&!moveMode;moveButton.setAttribute('aria-pressed',String(moveMode));moveButton.textContent=moveMode?'Select / Move: ON':'Select Item / Move';moveButton.style.background=moveMode?'#244d78':'';rotateViewButton.setAttribute('aria-pressed',String(rotateView));rotateViewButton.textContent=rotateView?'Rotate View: ON':'Rotate View: OFF';rotateViewButton.style.background=rotateView?'#244d78':'';}
+function focusCameraOnItem(){if(!current)return;current.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(selectedObject||current);if(bounds.isEmpty())return;const center=bounds.getCenter(new THREE.Vector3()),shift=center.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(center);controls.update();}
+function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=null;}else{rotateView=true;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=moveMode?'Tap an STL item to select it. Drag the item to move it, or drag one of its three rings to rotate it.':'Move mode off.';}
+function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
+moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
+renderer.domElement.addEventListener('pointerdown',e=>{const rect=renderer.domElement.getBoundingClientRect();
+ if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
+ if(!moveMode||!current)return;pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
+ setSelected(hits[0].object);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);dragState={pointerId:e.pointerId,start:selectedObject.position.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragState||!selectedObject||dragState.pointerId!==e.pointerId)return;
+ if(dragState.mode==='rotate'){const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y,axis=dragState.axis,angle=axis.x?dy*.012:axis.y?dx*.012:(dx-dy)*.012;selectedObject.rotateOnWorldAxis(axis,angle);dragState.x=e.clientX;dragState.y=e.clientY;dragState.moved=dragState.moved||Math.abs(dx)+Math.abs(dy)>0;updateGizmo();e.preventDefault();return;}
+ if(!moveMode)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);if(raycaster.ray.intersectPlane(dragPlane,worldPoint)){const parent=selectedObject.parent,local=parent?parent.worldToLocal(worldPoint.clone()):worldPoint.clone();if(local.distanceTo(dragState.start)>.002)dragState.moved=true;selectedObject.position.copy(local);updateGizmo();}e.preventDefault();});
+function finishMove(e){if(!dragState||dragState.pointerId!==e.pointerId)return;const state=dragState;dragState=null;if(!state.moved||!selectedObject)return;const target=selectedObject,history=window.__optimumEditHistory?.['parts'];if(state.mode==='rotate'){const old=state.quaternion.clone(),next=target.quaternion.clone(),apply=q=>{target.quaternion.copy(q);target.updateMatrixWorld(true);updateGizmo();};history?.record('Rotate selected item',()=>apply(old),()=>apply(next));if(status)status.textContent='STL item rotated with the ring gizmo. Undo is available.';}else{const old=state.start.clone(),next=target.position.clone(),apply=p=>{target.position.copy(p);updateGizmo();};history?.record('Move selected item',()=>apply(old),()=>apply(next));if(status)status.textContent='STL item moved. Undo is available.';}}
+renderer.domElement.addEventListener('pointerup',finishMove);renderer.domElement.addEventListener('pointercancel',finishMove);
 window.__optimumPartsViewer={loadedPart:()=>current?.name||null,partCount:parts.length};
 </script>
 
