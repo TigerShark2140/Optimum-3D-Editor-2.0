@@ -192,6 +192,36 @@ function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=n
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
 moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();
 moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
+const removeItemButton=document.querySelector('#female-control-centre .cc-row[aria-label="Remove and erase"] button:first-child');
+removeItemButton.disabled=false;
+removeItemButton.addEventListener('click',()=>{
+ if(!current||!selectedObject||selectedObject!==current||!current.parent){
+  status.textContent='Select the model or part with Select Item / Move before removing it.';
+  return;
+ }
+ const item=current,parent=item.parent,history=window.__optimumEditHistory?.['female'];
+ const restore=()=>{if(item.parent!==parent)parent.add(item);current=item;setSelected(item);};
+ const detach=()=>{if(item.parent)item.parent.remove(item);current=null;setSelected(null);dragState=null;};
+ detach();
+ history?.record('Remove item',restore,detach);
+ status.textContent='Item removed from this viewer. Undo will restore it; the original library file is unchanged.';
+});
+
+const removeItemButton=document.querySelector('#male-control-centre .cc-row[aria-label="Remove and erase"] button:first-child');
+removeItemButton.disabled=false;
+removeItemButton.addEventListener('click',()=>{
+ if(!current||!selectedObject||selectedObject!==current||!current.parent){
+  status.textContent='Select the model or part with Select Item / Move before removing it.';
+  return;
+ }
+ const item=current,parent=item.parent,history=window.__optimumEditHistory?.['male'];
+ const restore=()=>{if(item.parent!==parent)parent.add(item);current=item;setSelected(item);};
+ const detach=()=>{if(item.parent)item.parent.remove(item);current=null;setSelected(null);dragState=null;};
+ detach();
+ history?.record('Remove item',restore,detach);
+ status.textContent='Item removed from this viewer. Undo will restore it; the original library file is unchanged.';
+});
+
 renderer.domElement.addEventListener('pointerdown',e=>{
  const rect=renderer.domElement.getBoundingClientRect();
  if(eraserMode&&current){eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();return;}
@@ -808,6 +838,21 @@ function focusCameraOnItem(){if(!current)return;current.updateMatrixWorld(true);
 function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=null;}else{rotateView=true;dragState=null;setSelected(null);focusCameraOnItem();}updateModes();if(status)status.textContent=moveMode?'Tap an STL item to select it. Drag the item to move it, or drag one of its three rings to rotate it.':'Move mode off.';}
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
 moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
+const removeItemButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Remove and erase"] button:first-child');
+removeItemButton.disabled=false;
+removeItemButton.addEventListener('click',()=>{
+ if(!current||!selectedObject||selectedObject!==current||!current.parent){
+  status.textContent='Select the model or part with Select Item / Move before removing it.';
+  return;
+ }
+ const item=current,parent=item.parent,history=window.__optimumEditHistory?.['parts'];
+ const restore=()=>{if(item.parent!==parent)parent.add(item);current=item;setSelected(item);};
+ const detach=()=>{if(item.parent)item.parent.remove(item);current=null;setSelected(null);dragState=null;};
+ detach();
+ history?.record('Remove item',restore,detach);
+ status.textContent='Item removed from this viewer. Undo will restore it; the original library file is unchanged.';
+});
+
 renderer.domElement.addEventListener('pointerdown',e=>{const rect=renderer.domElement.getBoundingClientRect();if(paintTrianglesMode&&current){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const painted=raycaster.intersectObject(current,true)[0];if(painted){paintTriangle(painted.object,painted.faceIndex);e.preventDefault();return;}}
  if(!paintBrushMode&&selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
