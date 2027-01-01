@@ -162,7 +162,7 @@ zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateViewButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
-let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[],paintTrianglesMode=false,eraserMode=false,eraserPointerId=null;
+let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[],paintTrianglesMode=false;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3(),gizmoRaycaster=new THREE.Raycaster();
 function clearGizmo(){if(!gizmo)return;scene.remove(gizmo);gizmo.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});gizmo=null;hitRings=[];}
 function updateGizmo(){
@@ -270,7 +270,7 @@ const eraserButton=document.getElementById('male-eraser');
 const resetErasedButton=document.getElementById('male-reset-erased');
 const brushSizeSlider=document.getElementById('male-control-centre-brush');
 const brushSizeValue=document.getElementById('male-brush-size-value')||document.createElement('span');
-let eraserMode=false,eraserPointerId=null;
+let eraserMode=false;
 const erasedBaseGeometry=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
@@ -307,10 +307,6 @@ function eraseAt(clientX,clientY){
  const apply=g=>replaceMeshGeometry(mesh,g);window.__optimumEditHistory?.male?.record('Delete mesh triangles',()=>apply(geometry),()=>apply(next));
  status.textContent='Removed '+remove.size+' actual mesh triangles. Undo restores them.';
 }
-renderer.domElement.addEventListener('pointerdown',e=>{if(!eraserMode||!current)return;eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();});
-renderer.domElement.addEventListener('pointermove',e=>{if(eraserMode&&eraserPointerId===e.pointerId){eraseAt(e.clientX,e.clientY);e.preventDefault();}});
-const finishErase=e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;};
-renderer.domElement.addEventListener('pointerup',finishErase);renderer.domElement.addEventListener('pointercancel',finishErase);
 resetErasedButton.addEventListener('click',()=>{
  if(!erasedBaseGeometry.size){status.textContent='There are no deleted triangles to restore.';return;}
  const before=new Map(),after=new Map();for(const [mesh,base] of erasedBaseGeometry){before.set(mesh,mesh.geometry);after.set(mesh,base);replaceMeshGeometry(mesh,base);}erasedBaseGeometry.clear();
