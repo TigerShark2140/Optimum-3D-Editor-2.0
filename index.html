@@ -270,7 +270,7 @@ const eraserButton=document.getElementById('male-eraser');
 const resetErasedButton=document.getElementById('male-reset-erased');
 const brushSizeSlider=document.getElementById('male-control-centre-brush');
 const brushSizeValue=document.getElementById('male-brush-size-value')||document.createElement('span');
-let eraserMode=false;
+let eraserMode=false,eraserPointerId=null;
 const erasedBaseGeometry=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
