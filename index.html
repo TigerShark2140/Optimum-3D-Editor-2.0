@@ -47,7 +47,7 @@
 <button class="cc-button" type="button" disabled>Remove Item</button><button id="male-reset-erased" class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button id="male-eraser" class="cc-button" type="button">Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
-<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="male-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="male-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="male-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
+<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="male-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="male-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="male-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button id="male-paint-brush" class="cc-button" type="button">Paint Brush</button>
 </div>
 <div class="cc-line"><label for="male-control-centre-brush">Brush / Eraser Size <span id="male-brush-size-value">30%</span></label><input id="male-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30"></div>
 <div class="cc-line"><label for="male-control-centre-overall-size">Overall Size</label><input id="male-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
@@ -71,7 +71,7 @@
 <button class="cc-button" type="button" disabled>Remove Item</button><button id="female-reset-erased" class="cc-button" type="button">Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button id="female-eraser" class="cc-button" type="button">Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
-<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="female-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="female-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="female-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
+<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="female-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="female-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="female-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button id="female-paint-brush" class="cc-button" type="button">Paint Brush</button>
 </div>
 <div class="cc-line"><label for="female-control-centre-brush">Brush / Eraser Size <span id="female-brush-size-value">30%</span></label><input id="female-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30"></div>
 <div class="cc-line"><label for="female-control-centre-overall-size">Overall Size</label><input id="female-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
@@ -95,7 +95,7 @@
 <button class="cc-button" type="button" disabled>Remove Item</button><button id="parts-reset-erased" class="cc-button" type="button">Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button id="parts-eraser" class="cc-button" type="button">Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
-<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="parts-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="parts-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="parts-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
+<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="parts-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="parts-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="parts-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button id="parts-paint-brush" class="cc-button" type="button">Paint Brush</button>
 </div>
 <div class="cc-line"><label for="parts-control-centre-brush">Brush / Eraser Size <span id="parts-brush-size-value">30%</span></label><input id="parts-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30"></div>
 <div class="cc-line"><label for="parts-control-centre-overall-size">Overall Size</label><input id="parts-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
@@ -162,7 +162,7 @@ zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateViewButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
-let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[],paintTrianglesMode=false,eraserMode=false,eraserPointerId=null;
+let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[],paintTrianglesMode=false,paintBrushMode=false,eraserMode=false,eraserPointerId=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3(),gizmoRaycaster=new THREE.Raycaster();
 function clearGizmo(){if(!gizmo)return;scene.remove(gizmo);gizmo.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});gizmo=null;hitRings=[];}
 function updateGizmo(){
@@ -196,7 +196,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  const rect=renderer.domElement.getBoundingClientRect();
  if(eraserMode&&current){eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();return;}
  if(paintTrianglesMode&&current){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const painted=raycaster.intersectObject(current,true);if(painted.length)paintTriangle(painted[0].object,painted[0].faceIndex);e.preventDefault();return;}
- if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
+ if(!paintBrushMode&&selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;
  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
  setSelected(current);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
@@ -222,7 +222,7 @@ const paintTrianglesButton=document.getElementById('male-paint-triangles');
 const paintOriginals=new Map();
 function setPaintMode(on){
  paintTrianglesMode=!!on;
- if(paintTrianglesMode){eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ if(paintTrianglesMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
  updateModes();
  paintTrianglesButton.setAttribute('aria-pressed',String(paintTrianglesMode));
@@ -255,7 +255,48 @@ function paintTriangle(mesh,faceIndex){
  window.__optimumEditHistory?.male?.record('Paint triangle',()=>apply(before),()=>apply(after));
  status.textContent='Triangle painted. Tap another triangle or switch paint mode off.';
 }
-function resetMalePaint(){
+
+ const paintBrushButton=document.getElementById('male-paint-brush');
+ let paintBrushPointerId=null,paintBrushBefore=new Map();
+ function setPaintBrushMode(on){
+  paintBrushMode=!!on;
+  if(paintBrushMode){
+   paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';
+   eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';
+   moveMode=false;rotateView=false;dragState=null;
+  }else{rotateView=true;}
+  updateModes();paintBrushButton.setAttribute('aria-pressed',String(paintBrushMode));
+  paintBrushButton.textContent=paintBrushMode?'Paint Brush: ON':'Paint Brush';
+  paintBrushButton.style.background=paintBrushMode?'#244d78':'';
+  status.textContent=paintBrushMode?'Paint brush on: drag across the surface to paint a small area.':'Paint brush off.';
+ }
+ paintBrushButton.disabled=false;paintBrushButton.addEventListener('click',()=>setPaintBrushMode(!paintBrushMode));
+ function paintBrushAt(clientX,clientY){
+  const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
+  const mesh=hit.object;preparePaintMesh(mesh);const positions=mesh.geometry.attributes.position,colours=mesh.geometry.attributes.color;
+  const faceCount=Math.floor(positions.count/3),bounds=new THREE.Box3().setFromObject(current),modelSize=Math.max(bounds.getSize(new THREE.Vector3()).length(),.01);
+  const radius=modelSize*(Number(brushSizeSlider.value)/100)*.075,point=hit.point.clone(),colour=new THREE.Color(paintColour.value),rgb=[colour.r,colour.g,colour.b];
+  let painted=0;
+  for(let face=0;face<faceCount;face++){const start=face*3,center=new THREE.Vector3().fromBufferAttribute(positions,start).add(new THREE.Vector3().fromBufferAttribute(positions,start+1)).add(new THREE.Vector3().fromBufferAttribute(positions,start+2)).multiplyScalar(1/3);mesh.localToWorld(center);if(face!==hit.faceIndex&&center.distanceTo(point)>radius)continue;
+   let faces=paintBrushBefore.get(mesh);if(!faces){faces=new Map();paintBrushBefore.set(mesh,faces);}
+   if(!faces.has(face))faces.set(face,[0,1,2].map(i=>[colours.getX(start+i),colours.getY(start+i),colours.getZ(start+i)]));
+   for(let i=0;i<3;i++)colours.setXYZ(start+i,...rgb);painted++;
+  }
+  if(painted){colours.needsUpdate=true;status.textContent='Brush painted '+painted+' nearby triangles. Keep dragging to continue.';}
+ }
+ function finishPaintBrush(){
+  if(!paintBrushBefore.size)return;const before=paintBrushBefore,after=new Map();
+  for(const [mesh,faces] of before){const values=new Map(),attr=mesh.geometry.attributes.color;for(const face of faces.keys()){const start=face*3;values.set(face,[0,1,2].map(i=>[attr.getX(start+i),attr.getY(start+i),attr.getZ(start+i)]));}after.set(mesh,values);}
+  const apply=map=>{for(const [mesh,faces] of map){const attr=mesh.geometry.attributes.color;for(const [face,values] of faces){for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...values[i]);}attr.needsUpdate=true;}};
+  window.__optimumEditHistory?.male?.record('Paint brush stroke',()=>apply(before),()=>apply(after));paintBrushBefore=new Map();status.textContent='Brush stroke complete. Undo is available.';
+ }
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!paintBrushMode||!current)return;paintBrushPointerId=e.pointerId;paintBrushBefore=new Map();renderer.domElement.setPointerCapture(e.pointerId);paintBrushAt(e.clientX,e.clientY);e.preventDefault();});
+ renderer.domElement.addEventListener('pointermove',e=>{if(paintBrushMode&&paintBrushPointerId===e.pointerId){paintBrushAt(e.clientX,e.clientY);e.preventDefault();}});
+ const finishPaintBrushPointer=e=>{if(paintBrushPointerId===e.pointerId){paintBrushPointerId=null;finishPaintBrush();}};
+ renderer.domElement.addEventListener('pointerup',finishPaintBrushPointer);renderer.domElement.addEventListener('pointercancel',finishPaintBrushPointer);
+
+ function resetMalePaint(){
  for(const [mesh,original] of paintOriginals){
   if(mesh.geometry===original.paintGeometry){
    mesh.geometry=original.geometry;mesh.material=original.material;original.paintGeometry.dispose();
@@ -365,9 +406,9 @@ zoomInButton.disabled=false;zoomOutButton.disabled=false;
 zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const paintColour=document.getElementById('female-paint-colour'),resetPaintButton=document.getElementById('female-reset-paint'),paintTrianglesButton=document.getElementById('female-paint-triangles');
-let paintTrianglesMode=false;
+let paintTrianglesMode=false,paintBrushMode=false;
 const paintOriginals=new Map();
-function setPaintMode(on){paintTrianglesMode=!!on;if(paintTrianglesMode){eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';moveMode=false;rotateView=false;dragState=null;}else{rotateView=true;}updateModes();paintTrianglesButton.setAttribute('aria-pressed',String(paintTrianglesMode));paintTrianglesButton.textContent=paintTrianglesMode?'Paint Triangles: ON':'Paint Triangles';paintTrianglesButton.style.background=paintTrianglesMode?'#244d78':'';status.textContent=paintTrianglesMode?'Paint mode on: tap an individual triangle to colour it.':'Triangle paint mode off.';}
+function setPaintMode(on){paintTrianglesMode=!!on;if(paintTrianglesMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';moveMode=false;rotateView=false;dragState=null;}else{rotateView=true;}updateModes();paintTrianglesButton.setAttribute('aria-pressed',String(paintTrianglesMode));paintTrianglesButton.textContent=paintTrianglesMode?'Paint Triangles: ON':'Paint Triangles';paintTrianglesButton.style.background=paintTrianglesMode?'#244d78':'';status.textContent=paintTrianglesMode?'Paint mode on: tap an individual triangle to colour it.':'Triangle paint mode off.';}
 paintTrianglesButton.disabled=false;resetPaintButton.disabled=false;
 paintTrianglesButton.addEventListener('click',()=>setPaintMode(!paintTrianglesMode));
 function preparePaintMesh(mesh){
@@ -393,7 +434,48 @@ function paintTriangle(mesh,faceIndex){
  window.__optimumEditHistory?.female?.record('Paint triangle',()=>apply(before),()=>apply(after));
  status.textContent='Triangle painted. Tap another triangle or switch paint mode off.';
 }
-function resetFemalePaint(){
+
+ const paintBrushButton=document.getElementById('female-paint-brush');
+ let paintBrushPointerId=null,paintBrushBefore=new Map();
+ function setPaintBrushMode(on){
+  paintBrushMode=!!on;
+  if(paintBrushMode){
+   paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';
+   eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';
+   moveMode=false;rotateView=false;dragState=null;
+  }else{rotateView=true;}
+  updateModes();paintBrushButton.setAttribute('aria-pressed',String(paintBrushMode));
+  paintBrushButton.textContent=paintBrushMode?'Paint Brush: ON':'Paint Brush';
+  paintBrushButton.style.background=paintBrushMode?'#244d78':'';
+  status.textContent=paintBrushMode?'Paint brush on: drag across the surface to paint a small area.':'Paint brush off.';
+ }
+ paintBrushButton.disabled=false;paintBrushButton.addEventListener('click',()=>setPaintBrushMode(!paintBrushMode));
+ function paintBrushAt(clientX,clientY){
+  const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
+  const mesh=hit.object;preparePaintMesh(mesh);const positions=mesh.geometry.attributes.position,colours=mesh.geometry.attributes.color;
+  const faceCount=Math.floor(positions.count/3),bounds=new THREE.Box3().setFromObject(current),modelSize=Math.max(bounds.getSize(new THREE.Vector3()).length(),.01);
+  const radius=modelSize*(Number(brushSizeSlider.value)/100)*.075,point=hit.point.clone(),colour=new THREE.Color(paintColour.value),rgb=[colour.r,colour.g,colour.b];
+  let painted=0;
+  for(let face=0;face<faceCount;face++){const start=face*3,center=new THREE.Vector3().fromBufferAttribute(positions,start).add(new THREE.Vector3().fromBufferAttribute(positions,start+1)).add(new THREE.Vector3().fromBufferAttribute(positions,start+2)).multiplyScalar(1/3);mesh.localToWorld(center);if(face!==hit.faceIndex&&center.distanceTo(point)>radius)continue;
+   let faces=paintBrushBefore.get(mesh);if(!faces){faces=new Map();paintBrushBefore.set(mesh,faces);}
+   if(!faces.has(face))faces.set(face,[0,1,2].map(i=>[colours.getX(start+i),colours.getY(start+i),colours.getZ(start+i)]));
+   for(let i=0;i<3;i++)colours.setXYZ(start+i,...rgb);painted++;
+  }
+  if(painted){colours.needsUpdate=true;status.textContent='Brush painted '+painted+' nearby triangles. Keep dragging to continue.';}
+ }
+ function finishPaintBrush(){
+  if(!paintBrushBefore.size)return;const before=paintBrushBefore,after=new Map();
+  for(const [mesh,faces] of before){const values=new Map(),attr=mesh.geometry.attributes.color;for(const face of faces.keys()){const start=face*3;values.set(face,[0,1,2].map(i=>[attr.getX(start+i),attr.getY(start+i),attr.getZ(start+i)]));}after.set(mesh,values);}
+  const apply=map=>{for(const [mesh,faces] of map){const attr=mesh.geometry.attributes.color;for(const [face,values] of faces){for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...values[i]);}attr.needsUpdate=true;}};
+  window.__optimumEditHistory?.female?.record('Paint brush stroke',()=>apply(before),()=>apply(after));paintBrushBefore=new Map();status.textContent='Brush stroke complete. Undo is available.';
+ }
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!paintBrushMode||!current)return;paintBrushPointerId=e.pointerId;paintBrushBefore=new Map();renderer.domElement.setPointerCapture(e.pointerId);paintBrushAt(e.clientX,e.clientY);e.preventDefault();});
+ renderer.domElement.addEventListener('pointermove',e=>{if(paintBrushMode&&paintBrushPointerId===e.pointerId){paintBrushAt(e.clientX,e.clientY);e.preventDefault();}});
+ const finishPaintBrushPointer=e=>{if(paintBrushPointerId===e.pointerId){paintBrushPointerId=null;finishPaintBrush();}};
+ renderer.domElement.addEventListener('pointerup',finishPaintBrushPointer);renderer.domElement.addEventListener('pointercancel',finishPaintBrushPointer);
+
+ function resetFemalePaint(){
  for(const [mesh,original] of paintOriginals){
   if(mesh.geometry===original.paintGeometry){
    mesh.geometry=original.geometry;mesh.material=original.material;original.paintGeometry.dispose();
@@ -563,11 +645,11 @@ zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const paintColour=document.getElementById('parts-paint-colour');
 const resetPaintButton=document.getElementById('parts-reset-paint');
 const paintTrianglesButton=document.getElementById('parts-paint-triangles');
-let paintTrianglesMode=false;
+let paintTrianglesMode=false,paintBrushMode=false;
 const paintOriginals=new Map();
 function setPaintMode(on){
  paintTrianglesMode=!!on;
- if(paintTrianglesMode){eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ if(paintTrianglesMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
  updateModes();
  paintTrianglesButton.setAttribute('aria-pressed',String(paintTrianglesMode));
@@ -600,7 +682,48 @@ function paintTriangle(mesh,faceIndex){
  window.__optimumEditHistory?.parts?.record('Paint triangle',()=>apply(before),()=>apply(after));
  status.textContent='Triangle painted. Tap another triangle or switch paint mode off.';
 }
-function resetPartsPaint(){
+
+ const paintBrushButton=document.getElementById('parts-paint-brush');
+ let paintBrushPointerId=null,paintBrushBefore=new Map();
+ function setPaintBrushMode(on){
+  paintBrushMode=!!on;
+  if(paintBrushMode){
+   paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';
+   eraserMode=false;eraserPointerId=null;eraserButton.textContent='Eraser';eraserButton.setAttribute('aria-pressed','false');eraserButton.style.background='';
+   moveMode=false;rotateView=false;dragState=null;
+  }else{rotateView=true;}
+  updateModes();paintBrushButton.setAttribute('aria-pressed',String(paintBrushMode));
+  paintBrushButton.textContent=paintBrushMode?'Paint Brush: ON':'Paint Brush';
+  paintBrushButton.style.background=paintBrushMode?'#244d78':'';
+  status.textContent=paintBrushMode?'Paint brush on: drag across the surface to paint a small area.':'Paint brush off.';
+ }
+ paintBrushButton.disabled=false;paintBrushButton.addEventListener('click',()=>setPaintBrushMode(!paintBrushMode));
+ function paintBrushAt(clientX,clientY){
+  const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
+  const mesh=hit.object;preparePaintMesh(mesh);const positions=mesh.geometry.attributes.position,colours=mesh.geometry.attributes.color;
+  const faceCount=Math.floor(positions.count/3),bounds=new THREE.Box3().setFromObject(current),modelSize=Math.max(bounds.getSize(new THREE.Vector3()).length(),.01);
+  const radius=modelSize*(Number(brushSizeSlider.value)/100)*.075,point=hit.point.clone(),colour=new THREE.Color(paintColour.value),rgb=[colour.r,colour.g,colour.b];
+  let painted=0;
+  for(let face=0;face<faceCount;face++){const start=face*3,center=new THREE.Vector3().fromBufferAttribute(positions,start).add(new THREE.Vector3().fromBufferAttribute(positions,start+1)).add(new THREE.Vector3().fromBufferAttribute(positions,start+2)).multiplyScalar(1/3);mesh.localToWorld(center);if(face!==hit.faceIndex&&center.distanceTo(point)>radius)continue;
+   let faces=paintBrushBefore.get(mesh);if(!faces){faces=new Map();paintBrushBefore.set(mesh,faces);}
+   if(!faces.has(face))faces.set(face,[0,1,2].map(i=>[colours.getX(start+i),colours.getY(start+i),colours.getZ(start+i)]));
+   for(let i=0;i<3;i++)colours.setXYZ(start+i,...rgb);painted++;
+  }
+  if(painted){colours.needsUpdate=true;status.textContent='Brush painted '+painted+' nearby triangles. Keep dragging to continue.';}
+ }
+ function finishPaintBrush(){
+  if(!paintBrushBefore.size)return;const before=paintBrushBefore,after=new Map();
+  for(const [mesh,faces] of before){const values=new Map(),attr=mesh.geometry.attributes.color;for(const face of faces.keys()){const start=face*3;values.set(face,[0,1,2].map(i=>[attr.getX(start+i),attr.getY(start+i),attr.getZ(start+i)]));}after.set(mesh,values);}
+  const apply=map=>{for(const [mesh,faces] of map){const attr=mesh.geometry.attributes.color;for(const [face,values] of faces){for(let i=0;i<3;i++)attr.setXYZ(face*3+i,...values[i]);}attr.needsUpdate=true;}};
+  window.__optimumEditHistory?.parts?.record('Paint brush stroke',()=>apply(before),()=>apply(after));paintBrushBefore=new Map();status.textContent='Brush stroke complete. Undo is available.';
+ }
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!paintBrushMode||!current)return;paintBrushPointerId=e.pointerId;paintBrushBefore=new Map();renderer.domElement.setPointerCapture(e.pointerId);paintBrushAt(e.clientX,e.clientY);e.preventDefault();});
+ renderer.domElement.addEventListener('pointermove',e=>{if(paintBrushMode&&paintBrushPointerId===e.pointerId){paintBrushAt(e.clientX,e.clientY);e.preventDefault();}});
+ const finishPaintBrushPointer=e=>{if(paintBrushPointerId===e.pointerId){paintBrushPointerId=null;finishPaintBrush();}};
+ renderer.domElement.addEventListener('pointerup',finishPaintBrushPointer);renderer.domElement.addEventListener('pointercancel',finishPaintBrushPointer);
+
+ function resetPartsPaint(){
  for(const [mesh,original] of paintOriginals){
   if(mesh.geometry===original.paintGeometry){
    mesh.geometry=original.geometry;mesh.material=original.material;original.paintGeometry.dispose();
