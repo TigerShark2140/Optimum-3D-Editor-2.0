@@ -95,7 +95,7 @@
 <button class="cc-button" type="button" disabled>Remove Item</button><button class="cc-button" type="button" disabled>Reset Erased Area</button><button class="cc-button" type="button" disabled>Delete Triangle</button><button class="cc-button" type="button" disabled>Eraser</button>
 </div>
 <div class="cc-row cc-four" aria-label="Paint controls">
-<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input type="color" value="#c9917c" disabled aria-label="Universal colour wheel"></label><button class="cc-button" type="button" disabled>Reset Paint</button><button class="cc-button" type="button" disabled>Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
+<label class="cc-button cc-colour-button"><span>Universal Colour Wheel</span><input id="parts-paint-colour" type="color" value="#c9917c" aria-label="Universal colour wheel"></label><button id="parts-reset-paint" class="cc-button" type="button">Reset Paint</button><button id="parts-paint-triangles" class="cc-button" type="button">Paint Triangles</button><button class="cc-button" type="button" disabled>Paint Brush</button>
 </div>
 <div class="cc-line"><label for="parts-control-centre-brush">Brush / Eraser Size</label><input id="parts-control-centre-brush" class="cc-range" type="range" min="1" max="100" value="30" disabled></div>
 <div class="cc-line"><label for="parts-control-centre-overall-size">Overall Size</label><input id="parts-control-centre-overall-size" class="cc-range" type="range" min="1" max="300" value="100" disabled></div>
@@ -456,6 +456,57 @@ function zoomCamera(factor){
 zoomInButton.disabled=false;zoomOutButton.disabled=false;
 zoomInButton.addEventListener('click',()=>zoomCamera(.82));
 zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
+const paintColour=document.getElementById('parts-paint-colour');
+const resetPaintButton=document.getElementById('parts-reset-paint');
+const paintTrianglesButton=document.getElementById('parts-paint-triangles');
+let paintTrianglesMode=false;
+const paintOriginals=new Map();
+function setPaintMode(on){
+ paintTrianglesMode=!!on;
+ if(paintTrianglesMode){moveMode=false;rotateView=false;dragState=null;}
+ else rotateView=true;
+ updateModes();
+ paintTrianglesButton.setAttribute('aria-pressed',String(paintTrianglesMode));
+ paintTrianglesButton.textContent=paintTrianglesMode?'Paint Triangles: ON':'Paint Triangles';
+ paintTrianglesButton.style.background=paintTrianglesMode?'#244d78':'';
+ status.textContent=paintTrianglesMode?'Paint mode on: tap an individual triangle to colour it.':'Triangle paint mode off.';
+}
+paintTrianglesButton.disabled=false;resetPaintButton.disabled=false;
+paintTrianglesButton.addEventListener('click',()=>setPaintMode(!paintTrianglesMode));
+function preparePaintMesh(mesh){
+ if(paintOriginals.has(mesh))return;
+ const originalGeometry=mesh.geometry,originalMaterial=mesh.material;
+ const geometry=originalGeometry.toNonIndexed();
+ const colours=new Float32Array(geometry.attributes.position.count*3);colours.fill(1);
+ geometry.setAttribute('color',new THREE.BufferAttribute(colours,3));
+ const clone=m=>{const result=m.clone();result.vertexColors=true;return result;};
+ const material=Array.isArray(originalMaterial)?originalMaterial.map(clone):clone(originalMaterial);
+ paintOriginals.set(mesh,{geometry:originalGeometry,material:originalMaterial,paintGeometry:geometry,paintMaterial:material});
+ mesh.geometry=geometry;mesh.material=material;
+}
+function paintTriangle(mesh,faceIndex){
+ if(!mesh?.isMesh||faceIndex===undefined||faceIndex===null)return;
+ preparePaintMesh(mesh);
+ const attr=mesh.geometry.attributes.color,start=faceIndex*3;
+ if(start+2>=attr.count)return;
+ const before=[0,1,2].map(i=>[attr.getX(start+i),attr.getY(start+i),attr.getZ(start+i)]);
+ const colour=new THREE.Color(paintColour.value),after=[0,1,2].map(()=>[colour.r,colour.g,colour.b]);
+ const apply=values=>{for(let i=0;i<3;i++)attr.setXYZ(start+i,...values[i]);attr.needsUpdate=true;};
+ apply(after);
+ window.__optimumEditHistory?.parts?.record('Paint triangle',()=>apply(before),()=>apply(after));
+ status.textContent='Triangle painted. Tap another triangle or switch paint mode off.';
+}
+function resetPartsPaint(){
+ for(const [mesh,original] of paintOriginals){
+  if(mesh.geometry===original.paintGeometry){
+   mesh.geometry=original.geometry;mesh.material=original.material;original.paintGeometry.dispose();
+   if(Array.isArray(original.paintMaterial))original.paintMaterial.forEach(m=>m.dispose());else original.paintMaterial.dispose();
+  }
+ }
+ paintOriginals.clear();window.__optimumEditHistory?.parts?.clear();
+ status.textContent='Paint reset. Original part appearance restored.';
+}
+resetPaintButton.addEventListener('click',resetPartsPaint);
 const moveButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateViewButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:last-child');
 let moveMode=false,rotateView=true,selectedObject=null,dragState=null,gizmo=null,hitRings=[];
@@ -477,7 +528,7 @@ function focusCameraOnItem(){if(!current)return;current.updateMatrixWorld(true);
 function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=null;}else{rotateView=true;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=moveMode?'Tap an STL item to select it. Drag the item to move it, or drag one of its three rings to rotate it.':'Move mode off.';}
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
 moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
-renderer.domElement.addEventListener('pointerdown',e=>{const rect=renderer.domElement.getBoundingClientRect();
+renderer.domElement.addEventListener('pointerdown',e=>{const rect=renderer.domElement.getBoundingClientRect();if(paintTrianglesMode&&current){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const painted=raycaster.intersectObject(current,true)[0];if(painted){paintTriangle(painted.object,painted.faceIndex);e.preventDefault();return;}}
  if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
  setSelected(hits[0].object);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);dragState={pointerId:e.pointerId,start:selectedObject.position.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();});
