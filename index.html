@@ -182,12 +182,27 @@ function setMoveMode(on){
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
 }
+function focusCameraOnItem(){
+  if(!current)return;
+  current.updateMatrixWorld(true);
+  const focusObject=selectedObject||current;
+  const bounds=new THREE.Box3().setFromObject(focusObject);
+  if(bounds.isEmpty())return;
+  const center=bounds.getCenter(new THREE.Vector3());
+  const shift=center.clone().sub(controls.target);
+  camera.position.add(shift);
+  controls.target.copy(center);
+  controls.update();
+}
 function setRotateView(on){
   rotateView=!!on;
-  if(rotateView)moveMode=false;
+  if(rotateView){
+    moveMode=false;
+    focusCameraOnItem();
+  }
   if(!moveMode)dragState=null;
   updateInteractionModes();
-  if(status)status.textContent=rotateView?'View rotation on. Drag to rotate the camera.':'View rotation off.';
+  if(status)status.textContent=rotateView?'View rotation on. Camera will orbit around the selected item.':'View rotation off.';
 }
 moveButton.disabled=false;rotateViewButton.disabled=false;
 updateInteractionModes();
@@ -300,12 +315,27 @@ function setMoveMode(on){
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
 }
+function focusCameraOnItem(){
+  if(!current)return;
+  current.updateMatrixWorld(true);
+  const focusObject=selectedObject||current;
+  const bounds=new THREE.Box3().setFromObject(focusObject);
+  if(bounds.isEmpty())return;
+  const center=bounds.getCenter(new THREE.Vector3());
+  const shift=center.clone().sub(controls.target);
+  camera.position.add(shift);
+  controls.target.copy(center);
+  controls.update();
+}
 function setRotateView(on){
   rotateView=!!on;
-  if(rotateView)moveMode=false;
+  if(rotateView){
+    moveMode=false;
+    focusCameraOnItem();
+  }
   if(!moveMode)dragState=null;
   updateInteractionModes();
-  if(status)status.textContent=rotateView?'View rotation on. Drag to rotate the camera.':'View rotation off.';
+  if(status)status.textContent=rotateView?'View rotation on. Camera will orbit around the selected item.':'View rotation off.';
 }
 moveButton.disabled=false;rotateViewButton.disabled=false;
 updateInteractionModes();
@@ -416,12 +446,27 @@ function setMoveMode(on){
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off. '+(rotateView?'Drag to rotate the view.':'View rotation is off.');
 }
+function focusCameraOnItem(){
+  if(!current)return;
+  current.updateMatrixWorld(true);
+  const focusObject=selectedObject||current;
+  const bounds=new THREE.Box3().setFromObject(focusObject);
+  if(bounds.isEmpty())return;
+  const center=bounds.getCenter(new THREE.Vector3());
+  const shift=center.clone().sub(controls.target);
+  camera.position.add(shift);
+  controls.target.copy(center);
+  controls.update();
+}
 function setRotateView(on){
   rotateView=!!on;
-  if(rotateView)moveMode=false;
+  if(rotateView){
+    moveMode=false;
+    focusCameraOnItem();
+  }
   if(!moveMode)dragState=null;
   updateInteractionModes();
-  if(status)status.textContent=rotateView?'View rotation on. Drag to rotate the camera.':'View rotation off.';
+  if(status)status.textContent=rotateView?'View rotation on. Camera will orbit around the selected item.':'View rotation off.';
 }
 moveButton.disabled=false;rotateViewButton.disabled=false;
 updateInteractionModes();
