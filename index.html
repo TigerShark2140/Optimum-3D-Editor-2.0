@@ -316,7 +316,7 @@ const brushSizeValue=document.getElementById('male-brush-size-value')||document.
 const erasedBaseGeometry=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
- if(eraserMode){paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ if(eraserMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
  updateModes();eraserButton.setAttribute('aria-pressed',String(eraserMode));
  eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';eraserButton.style.background=eraserMode?'#244d78':'';
@@ -495,7 +495,7 @@ let eraserMode=false,eraserPointerId=null;
 const erasedBaseGeometry=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
- if(eraserMode){paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ if(eraserMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
  updateModes();eraserButton.setAttribute('aria-pressed',String(eraserMode));
  eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';eraserButton.style.background=eraserMode?'#244d78':'';
@@ -580,7 +580,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(painted){paintTriangle(painted.object,painted.faceIndex);e.preventDefault();return;}
   status.textContent='Tap directly on a model surface to paint a triangle.';e.preventDefault();return;
  }
- if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
+ if(!paintBrushMode&&selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;
  pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
  setSelected(current);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);
@@ -743,7 +743,7 @@ let eraserMode=false,eraserPointerId=null;
 const erasedBaseGeometry=new Map();
 function setEraserMode(on){
  eraserMode=!!on;
- if(eraserMode){paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
+ if(eraserMode){paintBrushMode=false;paintBrushButton.textContent='Paint Brush';paintBrushButton.setAttribute('aria-pressed','false');paintBrushButton.style.background='';paintTrianglesMode=false;paintTrianglesButton.textContent='Paint Triangles';paintTrianglesButton.setAttribute('aria-pressed','false');paintTrianglesButton.style.background='';moveMode=false;rotateView=false;dragState=null;}
  else rotateView=true;
  updateModes();eraserButton.setAttribute('aria-pressed',String(eraserMode));
  eraserButton.textContent=eraserMode?'Eraser: ON':'Eraser';eraserButton.style.background=eraserMode?'#244d78':'';
@@ -809,7 +809,7 @@ function setMoveMode(on){moveMode=!!on;if(moveMode){rotateView=false;dragState=n
 function setRotateView(on){rotateView=!!on;if(rotateView){moveMode=false;dragState=null;focusCameraOnItem();}updateModes();if(status)status.textContent=rotateView?'Camera view rotation on.':'Camera view rotation off.';}
 moveButton.disabled=false;rotateViewButton.disabled=false;updateModes();moveButton.addEventListener('click',()=>setMoveMode(!moveMode));rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',e=>{const rect=renderer.domElement.getBoundingClientRect();if(paintTrianglesMode&&current){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const painted=raycaster.intersectObject(current,true)[0];if(painted){paintTriangle(painted.object,painted.faceIndex);e.preventDefault();return;}}
- if(selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
+ if(!paintBrushMode&&selectedObject&&gizmo?.visible){pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);gizmoRaycaster.setFromCamera(pointer,camera);const hits=gizmoRaycaster.intersectObjects(hitRings,false);if(hits.length){dragState={pointerId:e.pointerId,mode:'rotate',axis:hits[0].object.userData.axis.clone(),x:e.clientX,y:e.clientY,quaternion:selectedObject.quaternion.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();return;}}
  if(!moveMode||!current)return;pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(current,true);if(!hits.length){setSelected(null);return;}
  setSelected(hits[0].object);const p=new THREE.Vector3();selectedObject.getWorldPosition(p);camera.getWorldDirection(dragPlane.normal);dragPlane.constant=-dragPlane.normal.dot(p);dragState={pointerId:e.pointerId,start:selectedObject.position.clone(),moved:false};renderer.domElement.setPointerCapture(e.pointerId);e.preventDefault();});
 renderer.domElement.addEventListener('pointermove',e=>{if(!dragState||!selectedObject||dragState.pointerId!==e.pointerId)return;
