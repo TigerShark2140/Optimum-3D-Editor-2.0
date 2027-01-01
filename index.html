@@ -863,32 +863,37 @@ eraserButton.disabled=false;resetErasedButton.disabled=false;brushSizeSlider.dis
 eraserButton.addEventListener('click',()=>setEraserMode(!eraserMode));
 brushSizeSlider.addEventListener('input',()=>{brushSizeValue.textContent=brushSizeSlider.value+'%';status.textContent='Brush / Eraser size set to '+brushSizeSlider.value+'%.';});
 function geometryWithoutFaces(source,removed){
- const faceCount=Math.floor(source.attributes.position.count/3),kept=[];
- for(let face=0;face<faceCount;face++)if(!removed.has(face))kept.push(face);
- if(!kept.length){status.textContent='The eraser cannot remove the entire mesh. Keep at least one triangle.';return null;}
- const out=new THREE.BufferGeometry();
- for(const name in source.attributes){const a=source.attributes[name],size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.setAttribute(name,new THREE.BufferAttribute(merged,size,a.normalized));}
- for(const name in source.morphAttributes){out.morphAttributes[name]=[];for(const a of source.morphAttributes[name]){const size=a.itemSize,parts=[];for(const face of kept){const start=face*3*size;parts.push(a.array.slice(start,start+3*size));}const merged=new a.array.constructor(parts.reduce((n,p)=>n+p.length,0));let offset=0;for(const p of parts){merged.set(p,offset);offset+=p.length;}out.morphAttributes[name].push(new THREE.BufferAttribute(merged,size,a.normalized));}}
- out.morphTargetsRelative=source.morphTargetsRelative;
- const materialFor=face=>{for(const g of source.groups)if(face*3>=g.start&&face*3<g.start+g.count)return g.materialIndex||0;return 0;};
- let runStart=0,last=null;for(let i=0;i<kept.length;i++){const m=materialFor(kept[i]);if(last===null){last=m;runStart=i;}else if(m!==last){out.addGroup(runStart*3,(i-runStart)*3,last);runStart=i;last=m;}}
- if(last!==null)out.addGroup(runStart*3,(kept.length-runStart)*3,last);
- out.computeBoundingBox();out.computeBoundingSphere();return out;
+  const faceCount=Math.floor(source.attributes.position.count/3),keptCount=faceCount-removed.size;
+  if(keptCount<=0){status.textContent='The eraser cannot remove the entire mesh. Keep at least one triangle.';return null;}
+  const out=new THREE.BufferGeometry();
+  for(const name in source.attributes){const a=source.attributes[name],size=a.itemSize,merged=new a.array.constructor(keptCount*3*size);let offset=0;for(let face=0;face<faceCount;face++){if(removed.has(face))continue;const at=face*3*size;merged.set(a.array.subarray(at,at+3*size),offset);offset+=3*size;}out.setAttribute(name,new THREE.BufferAttribute(merged,size,a.normalized));}
+  for(const name in source.morphAttributes){out.morphAttributes[name]=[];for(const a of source.morphAttributes[name]){const size=a.itemSize,merged=new a.array.constructor(keptCount*3*size);let offset=0;for(let face=0;face<faceCount;face++){if(removed.has(face))continue;const at=face*3*size;merged.set(a.array.subarray(at,at+3*size),offset);offset+=3*size;}out.morphAttributes[name].push(new THREE.BufferAttribute(merged,size,a.normalized));}}
+  out.morphTargetsRelative=source.morphTargetsRelative;
+  const materialFor=face=>{for(const g of source.groups)if(face*3>=g.start&&face*3<g.start+g.count)return g.materialIndex||0;return 0;};
+  let runStart=0,last=null,keptIndex=0;for(let face=0;face<faceCount;face++){if(removed.has(face))continue;const m=materialFor(face);if(last===null){last=m;runStart=keptIndex;}else if(m!==last){out.addGroup(runStart*3,(keptIndex-runStart)*3,last);runStart=keptIndex;last=m;}keptIndex++;}
+  if(last!==null)out.addGroup(runStart*3,(keptIndex-runStart)*3,last);
+  out.computeBoundingBox();out.computeBoundingSphere();return out;
 }
 function replaceMeshGeometry(mesh,g){mesh.geometry=g;const rec=paintOriginals.get(mesh);if(rec)rec.paintGeometry=g;}
-function eraseAt(clientX,clientY){
- const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
- const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
- const mesh=hit.object;preparePaintMesh(mesh);const geometry=mesh.geometry,positions=geometry.attributes.position,faceCount=Math.floor(positions.count/3);
- const box=new THREE.Box3().setFromObject(current),modelSize=Math.max(box.getSize(new THREE.Vector3()).length(),.01),radius=modelSize*(Number(brushSizeSlider.value)/100)*.075,point=hit.point.clone(),remove=new Set();
- for(let face=0;face<faceCount;face++){const start=face*3,c=new THREE.Vector3().fromBufferAttribute(positions,start).add(new THREE.Vector3().fromBufferAttribute(positions,start+1)).add(new THREE.Vector3().fromBufferAttribute(positions,start+2)).multiplyScalar(1/3);mesh.localToWorld(c);if(face===hit.faceIndex||c.distanceTo(point)<=radius)remove.add(face);}
- const next=geometryWithoutFaces(geometry,remove);if(!next)return;if(!erasedBaseGeometry.has(mesh))erasedBaseGeometry.set(mesh,geometry);replaceMeshGeometry(mesh,next);
- const apply=g=>replaceMeshGeometry(mesh,g);window.__optimumEditHistory?.parts?.record('Delete mesh triangles',()=>apply(geometry),()=>apply(next));
- status.textContent='Removed '+remove.size+' actual mesh triangles. Undo restores them.';
+let eraseStroke=null;
+function collectEraseAt(clientX,clientY){
+  if(!eraseStroke)return;
+  const rect=renderer.domElement.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObject(current,true).find(h=>h.object.isMesh&&Number.isInteger(h.faceIndex));if(!hit)return;
+  const mesh=hit.object;preparePaintMesh(mesh);const geometry=mesh.geometry,positions=geometry.attributes.position,faceCount=Math.floor(positions.count/3);
+  let entry=eraseStroke.get(mesh);if(!entry){entry={geometry,removed:new Set()};eraseStroke.set(mesh,entry);}
+  const radius=eraseStroke.radius,point=hit.point,center=new THREE.Vector3();mesh.updateWorldMatrix(true,false);
+  const v1=new THREE.Vector3(),v2=new THREE.Vector3();
+  for(let face=0;face<faceCount;face++){const at=face*3;center.fromBufferAttribute(positions,at);v1.fromBufferAttribute(positions,at+1);v2.fromBufferAttribute(positions,at+2);center.add(v1).add(v2).multiplyScalar(1/3).applyMatrix4(mesh.matrixWorld);if(face===hit.faceIndex||center.distanceToSquared(point)<=radius*radius)entry.removed.add(face);}
 }
-renderer.domElement.addEventListener('pointerdown',e=>{if(!eraserMode||!current)return;eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);eraseAt(e.clientX,e.clientY);e.preventDefault();});
-renderer.domElement.addEventListener('pointermove',e=>{if(eraserMode&&eraserPointerId===e.pointerId){eraseAt(e.clientX,e.clientY);e.preventDefault();}});
-const finishErase=e=>{if(eraserPointerId===e.pointerId)eraserPointerId=null;};
+function finishEraseStroke(){
+  if(!eraseStroke)return;let total=0;
+  for(const [mesh,entry] of eraseStroke){const {geometry,removed}=entry;if(!removed.size)continue;const next=geometryWithoutFaces(geometry,removed);if(!next)continue;if(!erasedBaseGeometry.has(mesh))erasedBaseGeometry.set(mesh,geometry);replaceMeshGeometry(mesh,next);const apply=g=>replaceMeshGeometry(mesh,g);window.__optimumEditHistory?.parts?.record('Delete mesh triangles',()=>apply(geometry),()=>apply(next));total+=removed.size;}
+  status.textContent=total?'Removed '+total+' mesh triangles. Undo restores them.':'No mesh areas were removed.';eraseStroke=null;
+}
+renderer.domElement.addEventListener('pointerdown',e=>{if(!eraserMode||!current)return;const box=new THREE.Box3().setFromObject(current),modelSize=Math.max(box.getSize(new THREE.Vector3()).length(),.01),radius=modelSize*(Number(brushSizeSlider.value)/100)*.075;eraseStroke=new Map();eraseStroke.radius=radius;eraserPointerId=e.pointerId;renderer.domElement.setPointerCapture(e.pointerId);collectEraseAt(e.clientX,e.clientY);e.preventDefault();});
+renderer.domElement.addEventListener('pointermove',e=>{if(eraserMode&&eraserPointerId===e.pointerId){collectEraseAt(e.clientX,e.clientY);e.preventDefault();}});
+const finishErase=e=>{if(eraserPointerId===e.pointerId){eraserPointerId=null;finishEraseStroke();}};
 renderer.domElement.addEventListener('pointerup',finishErase);renderer.domElement.addEventListener('pointercancel',finishErase);
 resetErasedButton.addEventListener('click',()=>{
  if(!erasedBaseGeometry.size){status.textContent='There are no deleted triangles to restore.';return;}
