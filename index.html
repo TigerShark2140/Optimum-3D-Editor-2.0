@@ -122,7 +122,6 @@ tabs.forEach((tab,index)=>{tab.addEventListener('click',()=>activate(tab));tab.a
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
-import {TransformControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/TransformControls.js';
 const viewport=document.getElementById('male-viewport'),status=document.getElementById('male-status'),picker=document.getElementById('male-model-select');
 const sources={
  'model-1':{name:'Model 1',url:'https://raw.githubusercontent.com/TigerShark2140/Optimum-Form/main/optimum-3d-editor/src/male-base-mesh-base_male.glb'},
@@ -146,17 +145,11 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.set
 scene.add(new THREE.HemisphereLight(0xdce8ff,0x343b49,2.0));
 const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
-const controls=new OrbitControls(camera,renderer.domElement);const transformControls=new TransformControls(camera,renderer.domElement);const transformGizmo=transformControls.getHelper();scene.add(transformGizmo);transformGizmo.visible=false;const ringGizmo=new THREE.Group();scene.add(ringGizmo);ringGizmo.visible=false;
-const ringMaterialA=new THREE.MeshBasicMaterial({color:0x35b8ff,transparent:true,opacity:.95,depthTest:false});
-const ringMaterialB=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.95,depthTest:false});
-const ringA=new THREE.Mesh(new THREE.TorusGeometry(1,.012,8,96),ringMaterialA);
-const ringB=new THREE.Mesh(new THREE.TorusGeometry(1,.012,8,96),ringMaterialB);
-ringA.rotation.y=Math.PI/2;ringB.rotation.x=Math.PI/2;ringGizmo.add(ringA,ringB);ringGizmo.renderOrder=20;
-function updateRingGizmo(){if(!selectedObject||!rotateObjectMode){ringGizmo.visible=false;return;}selectedObject.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(selectedObject);if(box.isEmpty())return;const center=box.getCenter(new THREE.Vector3());const sphere=box.getBoundingSphere(new THREE.Sphere());ringGizmo.position.copy(center);const radius=Math.max(sphere.radius*.85,.18);ringA.scale.setScalar(radius);ringB.scale.setScalar(radius);ringGizmo.visible=true;}transformControls.setMode('rotate');transformControls.setSpace('local');transformControls.showX=true;transformControls.showY=true;transformControls.showZ=false;renderer.domElement.style.touchAction="none";controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;controls.enablePan=false;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,.9,0);controls.minDistance=.35;controls.maxDistance=8;
+const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement.style.touchAction="none";controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;controls.enablePan=false;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,.9,0);controls.minDistance=.35;controls.maxDistance=8;
 const loader=new GLTFLoader();let current=null,loadToken=0;
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);controls.update();updateRingGizmo();renderer.render(scene,camera);}animate();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
 function frameObject(root){const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());root.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;updateFloorGrid(maxDim,size.y);const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.35;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.001,maxDim/1000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.25;controls.maxDistance=maxDim*8;controls.update();}
 picker.addEventListener('change',async()=>{const id=picker.value,source=sources[id];if(!source)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+source.name+'…';try{const gltf=await loader.loadAsync(source.url);if(token!==loadToken)return;const root=gltf.scene;root.name=source.name;root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});if(current)scene.remove(current);current=root;scene.add(root);frameObject(root);status.textContent=source.name+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load '+source.name+'. Check the connection and try again.';}});
 
@@ -176,14 +169,9 @@ zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateObjectButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(2)');
 const rotateViewButton=document.querySelector('#male-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
-let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null,rotationStartQuaternion=null;
-transformControls.addEventListener('dragging-changed',event=>{controls.enabled=!event.value&&rotateView&&!moveMode&&!rotateObjectMode;});
-transformControls.addEventListener('objectChange',()=>{if(selectionBox)selectionBox.update();});
-transformControls.addEventListener('mouseDown',()=>{rotationStartQuaternion=selectedObject?selectedObject.quaternion.clone():null;});
-transformControls.addEventListener('mouseUp',()=>{if(!selectedObject||!rotationStartQuaternion)return;const target=selectedObject,oldQuaternion=rotationStartQuaternion.clone(),newQuaternion=target.quaternion.clone();rotationStartQuaternion=null;if(oldQuaternion.angleTo(newQuaternion)<0.0001)return;const apply=quaternion=>{target.quaternion.copy(quaternion);target.updateMatrixWorld(true);if(selectionBox)selectionBox.update();};const history=window.__optimumEditHistory?.['male'];if(history)history.record('Rotate selected item',()=>apply(oldQuaternion),()=>apply(newQuaternion));if(status)status.textContent='Item rotated. Undo is now available.';});
+let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
 function setSelected(object){
-  transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;
   selectedObject=object||null;
   if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
   if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
@@ -203,7 +191,7 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode){rotateView=false;rotateObjectMode=false;}
-  else {rotateView=true;rotateObjectMode=false;dragState=null;transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;focusCameraOnItem();}
+  else {rotateView=true;rotateObjectMode=false;dragState=null;focusCameraOnItem();}
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off.';
 }
@@ -229,14 +217,10 @@ function setRotateObject(on){
     moveMode=true;
     rotateView=false;
     dragState=null;
-    transformControls.attach(selectedObject);updateRingGizmo();
-    transformControls.showX=true;transformControls.showY=true;transformControls.showZ=false;
-    transformControls.size=0.9;transformGizmo.visible=true;
   }else{
     moveMode=true;
     rotateView=false;
     dragState=null;
-    transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;
   }
   updateInteractionModes();
   if(status)status.textContent=rotateObjectMode?'Rotate Object on: selected item stays selected. Drag across it to rotate.':'Rotate Object off. Your selection is preserved.';
@@ -247,7 +231,6 @@ function setRotateView(on){
     moveMode=false;
     rotateObjectMode=false;
     dragState=null;
-    transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;
     focusCameraOnItem();
   }
   updateInteractionModes();
@@ -259,7 +242,11 @@ moveButton.addEventListener('click',()=>setMoveMode(!moveMode));
 rotateObjectButton.addEventListener('click',()=>setRotateObject(!rotateObjectMode));
 rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',event=>{
-  if(rotateObjectMode)return;
+  if(rotateObjectMode&&selectedObject){
+    const rect=renderer.domElement.getBoundingClientRect();
+    dragState={pointerId:event.pointerId,mode:'rotate',lastX:event.clientX,lastY:event.clientY,startQuaternion:selectedObject.quaternion.clone(),moved:false};
+    renderer.domElement.setPointerCapture(event.pointerId);event.preventDefault();return;
+  }
   if(!moveMode||!current)return;
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
@@ -275,7 +262,14 @@ renderer.domElement.addEventListener('pointerdown',event=>{
 });
 renderer.domElement.addEventListener('pointermove',event=>{
   if(!dragState||!selectedObject||dragState.pointerId!==event.pointerId)return;
-  if(!moveMode||rotateObjectMode)return;
+  if(dragState.mode==='rotate'&&rotateObjectMode){
+    const dx=event.clientX-dragState.lastX,dy=event.clientY-dragState.lastY;
+    selectedObject.rotateY(dx*.01);selectedObject.rotateX(dy*.01);
+    dragState.lastX=event.clientX;dragState.lastY=event.clientY;
+    dragState.moved=dragState.moved||Math.abs(dx)+Math.abs(dy)>0;
+    if(selectionBox)selectionBox.update();event.preventDefault();return;
+  }
+  if(!moveMode)return;
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
   raycaster.setFromCamera(pointer,camera);
@@ -294,10 +288,17 @@ function finishMove(event){
   if(state.moved&&selectedObject){
     const target=selectedObject;
     const history=window.__optimumEditHistory?.['male'];
-    const oldPosition=state.startLocal.clone(),newPosition=target.position.clone();
-    const apply=position=>{target.position.copy(position);if(selectionBox)selectionBox.update();};
-    if(history)history.record('Move selected item',()=>apply(oldPosition),()=>apply(newPosition));
-    if(status)status.textContent='Item moved. Undo is now available.';
+    if(state.mode==='rotate'){
+      const oldQuaternion=state.startQuaternion.clone(),newQuaternion=target.quaternion.clone();
+      const apply=quaternion=>{target.quaternion.copy(quaternion);target.updateMatrixWorld(true);if(selectionBox)selectionBox.update();};
+      if(history)history.record('Rotate selected item',()=>apply(oldQuaternion),()=>apply(newQuaternion));
+      if(status)status.textContent='Item rotated. Undo is now available.';
+    }else{
+      const oldPosition=state.startLocal.clone(),newPosition=target.position.clone();
+      const apply=position=>{target.position.copy(position);if(selectionBox)selectionBox.update();};
+      if(history)history.record('Move selected item',()=>apply(oldPosition),()=>apply(newPosition));
+      if(status)status.textContent='Item moved. Undo is now available.';
+    }
   }
 }
 renderer.domElement.addEventListener('pointerup',finishMove);
@@ -331,11 +332,11 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.set
 scene.add(new THREE.HemisphereLight(0xdce8ff,0x343b49,2.0));
 const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
-const controls=new OrbitControls(camera,renderer.domElement);const transformControls=new TransformControls(camera,renderer.domElement);const transformGizmo=transformControls.getHelper();scene.add(transformGizmo);transformGizmo.visible=false;transformControls.setMode('rotate');transformControls.setSpace('local');transformControls.showX=true;transformControls.showY=true;transformControls.showZ=false;renderer.domElement.style.touchAction="none";controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;controls.enablePan=false;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,.9,0);controls.minDistance=.35;controls.maxDistance=8;
+const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement.style.touchAction="none";controls.enabled=true;controls.enableRotate=true;controls.enableZoom=true;controls.enablePan=false;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enableDamping=true;controls.dampingFactor=.07;controls.target.set(0,.9,0);controls.minDistance=.35;controls.maxDistance=8;
 const loader=new GLTFLoader();let current=null,loadToken=0;
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);controls.update();updateRingGizmo();renderer.render(scene,camera);}animate();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
 function frameObject(root){const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());root.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;updateFloorGrid(maxDim,size.y);const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.35;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.001,maxDim/1000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.25;controls.maxDistance=maxDim*8;controls.update();}
 picker.addEventListener('change',async()=>{const id=picker.value,source=sources[id];if(!source)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+source.name+'…';try{const gltf=await loader.loadAsync(source.url);if(token!==loadToken)return;const root=gltf.scene;root.name=source.name;root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});if(current)scene.remove(current);current=root;scene.add(root);frameObject(root);status.textContent=source.name+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load '+source.name+'. Check the connection and try again.';}});
 
@@ -355,14 +356,9 @@ zoomOutButton.addEventListener('click',()=>zoomCamera(1.22));
 const moveButton=document.querySelector('#female-control-centre .cc-row[aria-label="Selection and rotation"] button:first-child');
 const rotateObjectButton=document.querySelector('#female-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(2)');
 const rotateViewButton=document.querySelector('#female-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
-let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null,rotationStartQuaternion=null;
-transformControls.addEventListener('dragging-changed',event=>{controls.enabled=!event.value&&rotateView&&!moveMode&&!rotateObjectMode;});
-transformControls.addEventListener('objectChange',()=>{if(selectionBox)selectionBox.update();});
-transformControls.addEventListener('mouseDown',()=>{rotationStartQuaternion=selectedObject?selectedObject.quaternion.clone():null;});
-transformControls.addEventListener('mouseUp',()=>{if(!selectedObject||!rotationStartQuaternion)return;const target=selectedObject,oldQuaternion=rotationStartQuaternion.clone(),newQuaternion=target.quaternion.clone();rotationStartQuaternion=null;if(oldQuaternion.angleTo(newQuaternion)<0.0001)return;const apply=quaternion=>{target.quaternion.copy(quaternion);target.updateMatrixWorld(true);if(selectionBox)selectionBox.update();};const history=window.__optimumEditHistory?.['female'];if(history)history.record('Rotate selected item',()=>apply(oldQuaternion),()=>apply(newQuaternion));if(status)status.textContent='Item rotated. Undo is now available.';});
+let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
 function setSelected(object){
-  transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;
   selectedObject=object||null;
   if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
   if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
@@ -382,7 +378,7 @@ function updateInteractionModes(){
 function setMoveMode(on){
   moveMode=!!on;
   if(moveMode){rotateView=false;rotateObjectMode=false;}
-  else {rotateView=true;rotateObjectMode=false;dragState=null;transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;focusCameraOnItem();}
+  else {rotateView=true;rotateObjectMode=false;dragState=null;focusCameraOnItem();}
   updateInteractionModes();
   if(status)status.textContent=moveMode?'Move mode on: tap an object, then drag it.':'Move mode off.';
 }
@@ -408,12 +404,10 @@ function setRotateObject(on){
     moveMode=true;
     rotateView=false;
     dragState=null;
-    transformControls.attach(selectedObject);transformControls.showX=true;transformControls.showY=true;transformControls.showZ=false;transformControls.size=0.9;transformGizmo.visible=true;
   }else{
     moveMode=true;
     rotateView=false;
     dragState=null;
-    transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;
   }
   updateInteractionModes();
   if(status)status.textContent=rotateObjectMode?'Rotate Object on: selected item stays selected. Drag across it to rotate.':'Rotate Object off. Your selection is preserved.';
@@ -424,7 +418,6 @@ function setRotateView(on){
     moveMode=false;
     rotateObjectMode=false;
     dragState=null;
-    transformControls.detach();transformGizmo.visible=false;ringGizmo.visible=false;
     focusCameraOnItem();
   }
   updateInteractionModes();
@@ -436,6 +429,11 @@ moveButton.addEventListener('click',()=>setMoveMode(!moveMode));
 rotateObjectButton.addEventListener('click',()=>setRotateObject(!rotateObjectMode));
 rotateViewButton.addEventListener('click',()=>setRotateView(!rotateView));
 renderer.domElement.addEventListener('pointerdown',event=>{
+  if(rotateObjectMode&&selectedObject){
+    const rect=renderer.domElement.getBoundingClientRect();
+    dragState={pointerId:event.pointerId,mode:'rotate',lastX:event.clientX,lastY:event.clientY,startQuaternion:selectedObject.quaternion.clone(),moved:false};
+    renderer.domElement.setPointerCapture(event.pointerId);event.preventDefault();return;
+  }
   if(!moveMode||!current)return;
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
@@ -451,6 +449,13 @@ renderer.domElement.addEventListener('pointerdown',event=>{
 });
 renderer.domElement.addEventListener('pointermove',event=>{
   if(!dragState||!selectedObject||dragState.pointerId!==event.pointerId)return;
+  if(dragState.mode==='rotate'&&rotateObjectMode){
+    const dx=event.clientX-dragState.lastX,dy=event.clientY-dragState.lastY;
+    selectedObject.rotateY(dx*.01);selectedObject.rotateX(dy*.01);
+    dragState.lastX=event.clientX;dragState.lastY=event.clientY;
+    dragState.moved=dragState.moved||Math.abs(dx)+Math.abs(dy)>0;
+    if(selectionBox)selectionBox.update();event.preventDefault();return;
+  }
   if(!moveMode)return;
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
@@ -516,7 +521,7 @@ const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement
 const loader=new STLLoader();let current=null,loadToken=0;
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);controls.update();updateRingGizmo();renderer.render(scene,camera);}animate();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
 function frameMesh(mesh){mesh.geometry.computeBoundingBox();const bounds=mesh.geometry.boundingBox,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());mesh.geometry.translate(-center.x,-center.y,-center.z);const maxDim=Math.max(size.x,size.y,size.z)||1;updateFloorGrid(maxDim,size.y);const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.5;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.0001,maxDim/10000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.15;controls.maxDistance=maxDim*10;controls.update();}
 picker.addEventListener('change',async()=>{const part=parts[Number(picker.value)];if(!part)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+part.label+'…';try{const geometry=await loader.loadAsync(part.url);if(token!==loadToken){geometry.dispose();return;}geometry.computeVertexNormals();const material=new THREE.MeshStandardMaterial({color:0xb8c3d2,metalness:.28,roughness:.52,side:THREE.DoubleSide});const mesh=new THREE.Mesh(geometry,material);mesh.name=part.label;if(current){scene.remove(current);current.geometry.dispose();current.material.dispose();}current=mesh;scene.add(mesh);frameMesh(mesh);status.textContent=part.label+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load this STL. Check the connection and try again.';}});
 
@@ -538,27 +543,10 @@ const rotateObjectButton=document.querySelector('#parts-control-centre .cc-row[a
 const rotateViewButton=document.querySelector('#parts-control-centre .cc-row[aria-label="Selection and rotation"] button:nth-child(3)');
 let moveMode=false,rotateObjectMode=false,rotateView=true,selectedObject=null,selectionBox=null,dragState=null;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),worldPoint=new THREE.Vector3();
-
-const ringGizmo=new THREE.Group();scene.add(ringGizmo);ringGizmo.visible=false;
-const ringA=new THREE.Mesh(new THREE.TorusGeometry(1,.012,8,96),new THREE.MeshBasicMaterial({color:0x35b8ff,depthTest:false}));
-const ringB=new THREE.Mesh(new THREE.TorusGeometry(1,.012,8,96),new THREE.MeshBasicMaterial({color:0xffb347,depthTest:false}));
-ringA.rotation.y=Math.PI/2;ringB.rotation.x=Math.PI/2;ringGizmo.add(ringA,ringB);ringGizmo.renderOrder=20;
-function updateRingGizmo(){
- if(!selectedObject||!rotateObjectMode){ringGizmo.visible=false;return;}
- selectedObject.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(selectedObject);
- if(bounds.isEmpty()){ringGizmo.visible=false;return;}
- const center=bounds.getCenter(new THREE.Vector3()),sphere=bounds.getBoundingSphere(new THREE.Sphere());
- ringGizmo.position.copy(center);
- const radius=Math.max(sphere.radius*.9,.12);
- ringA.scale.setScalar(radius);ringB.scale.setScalar(radius);
- ringGizmo.visible=true;
-}
-
 function setSelected(object){
   selectedObject=object||null;
   if(selectionBox){scene.remove(selectionBox);selectionBox.geometry.dispose();selectionBox.material.dispose();selectionBox=null;}
-  if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}updateRingGizmo();
+  if(selectedObject){selectionBox=new THREE.BoxHelper(selectedObject,0x4d9dff);scene.add(selectionBox);}
 }
 function updateInteractionModes(){
   controls.enabled=rotateView&&!moveMode&&!rotateObjectMode;
