@@ -195,4 +195,49 @@ picker.addEventListener('change',async()=>{const part=parts[Number(picker.value)
 window.__optimumPartsViewer={loadedPart:()=>current?.name||null,partCount:parts.length};
 </script>
 
-</body></html>
+
+<script>
+/* Per-tab edit history. Editing tools register reversible actions here. */
+(()=>{
+  const tabs=['male','female','parts'];
+  const histories={};
+  for(const tab of tabs){
+    const undoButton=document.querySelector('#'+tab+'-control-centre .cc-row[aria-label="History and zoom"] button:nth-child(1)');
+    const redoButton=document.querySelector('#'+tab+'-control-centre .cc-row[aria-label="History and zoom"] button:nth-child(2)');
+    const status=document.getElementById(tab+'-status');
+    const undoStack=[],redoStack=[];
+    const update=()=>{
+      undoButton.disabled=undoStack.length===0;
+      redoButton.disabled=redoStack.length===0;
+      undoButton.setAttribute('aria-label',undoStack.length?'Undo '+undoStack[undoStack.length-1].label:'Undo (no editing actions yet)');
+      redoButton.setAttribute('aria-label',redoStack.length?'Redo '+redoStack[redoStack.length-1].label:'Redo (nothing to redo)');
+    };
+    undoButton.addEventListener('click',()=>{
+      const action=undoStack.pop();if(!action)return;
+      try{action.undo();redoStack.push(action);if(status)status.textContent='Undid: '+action.label; }
+      catch(error){undoStack.push(action);console.error('Undo failed',error);}
+      update();
+    });
+    redoButton.addEventListener('click',()=>{
+      const action=redoStack.pop();if(!action)return;
+      try{action.redo();undoStack.push(action);if(status)status.textContent='Redid: '+action.label;}
+      catch(error){redoStack.push(action);console.error('Redo failed',error);}
+      update();
+    });
+    histories[tab]={
+      record(label,undo,redo){
+        if(typeof undo!=='function'||typeof redo!=='function')throw new TypeError('Undo and redo actions must be functions.');
+        undoStack.push({label:String(label||'Edit'),undo,redo});
+        if(undoStack.length>50)undoStack.shift();
+        redoStack.length=0;update();
+      },
+      clear(){undoStack.length=0;redoStack.length=0;update();},
+      canUndo:()=>undoStack.length>0,
+      canRedo:()=>redoStack.length>0
+    };
+    update();
+  }
+  window.__optimumEditHistory=histories;
+})();
+</script>
+\n</body></html>
