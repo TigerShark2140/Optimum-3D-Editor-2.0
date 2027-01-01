@@ -145,7 +145,7 @@ function updateFloorGrid(maxDim,height){
 }
 
 const camera=new THREE.PerspectiveCamera(38,1,.01,100);camera.position.set(0,1.2,3.4);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce8ff,0x343b49,2.0));
 const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
@@ -153,7 +153,22 @@ const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement
 const loader=new GLTFLoader();let current=null,loadToken=0;
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+let animationFrameId=null;
+function stopAnimation(){if(animationFrameId!==null){cancelAnimationFrame(animationFrameId);animationFrameId=null;}}
+function animate(){
+ if(document.hidden||!viewport.getClientRects().length){stopAnimation();return;}
+ controls.update();renderer.render(scene,camera);
+ animationFrameId=requestAnimationFrame(animate);
+}
+const renderVisibilityObserver=new IntersectionObserver(entries=>{
+ if(entries.some(entry=>entry.isIntersecting)&&!document.hidden){if(animationFrameId===null)animate();}
+ else stopAnimation();
+});
+renderVisibilityObserver.observe(viewport);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopAnimation();
+ else if(viewport.getClientRects().length&&animationFrameId===null)animate();
+});
 function frameObject(root){const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());root.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;updateFloorGrid(maxDim,size.y);const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.35;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.001,maxDim/1000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.25;controls.maxDistance=maxDim*8;controls.update();}
 picker.addEventListener('change',async()=>{const id=picker.value,source=sources[id];if(!source)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+source.name+'…';try{const gltf=await loader.loadAsync(source.url);if(token!==loadToken)return;const root=gltf.scene;root.name=source.name;root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});if(current)scene.remove(current);current=root;scene.add(root);frameObject(root);status.textContent=source.name+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load '+source.name+'. Check the connection and try again.';}});
 
@@ -416,7 +431,7 @@ function updateFloorGrid(maxDim,height){
 }
 
 const camera=new THREE.PerspectiveCamera(38,1,.01,100);camera.position.set(0,1.2,3.4);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce8ff,0x343b49,2.0));
 const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
@@ -424,7 +439,22 @@ const controls=new OrbitControls(camera,renderer.domElement);renderer.domElement
 const loader=new GLTFLoader();let current=null,loadToken=0;
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+let animationFrameId=null;
+function stopAnimation(){if(animationFrameId!==null){cancelAnimationFrame(animationFrameId);animationFrameId=null;}}
+function animate(){
+ if(document.hidden||!viewport.getClientRects().length){stopAnimation();return;}
+ controls.update();renderer.render(scene,camera);
+ animationFrameId=requestAnimationFrame(animate);
+}
+const renderVisibilityObserver=new IntersectionObserver(entries=>{
+ if(entries.some(entry=>entry.isIntersecting)&&!document.hidden){if(animationFrameId===null)animate();}
+ else stopAnimation();
+});
+renderVisibilityObserver.observe(viewport);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopAnimation();
+ else if(viewport.getClientRects().length&&animationFrameId===null)animate();
+});
 function frameObject(root){const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());root.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;updateFloorGrid(maxDim,size.y);const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.35;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.001,maxDim/1000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.25;controls.maxDistance=maxDim*8;controls.update();}
 picker.addEventListener('change',async()=>{const id=picker.value,source=sources[id];if(!source)return;const token=++loadToken;status.classList.remove('error');status.textContent='Loading '+source.name+'…';try{const gltf=await loader.loadAsync(source.url);if(token!==loadToken)return;const root=gltf.scene;root.name=source.name;root.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});if(current)scene.remove(current);current=root;scene.add(root);frameObject(root);status.textContent=source.name+' loaded. Drag to rotate; pinch to zoom.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not load '+source.name+'. Check the connection and try again.';}});
 
@@ -680,7 +710,7 @@ function updateFloorGrid(maxDim,height){
 
 const camera=new THREE.PerspectiveCamera(38,1,.001,10000);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;viewport.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe5edff,0x343b49,2.0));
 const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(3,5,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x8db8ff,1.0);fill.position.set(-4,2,-3);scene.add(fill);
@@ -690,7 +720,22 @@ const weldButton=document.getElementById('parts-weld-mesh');
 const updateWeldAvailability=()=>{if(weldButton)weldButton.disabled=scene.children.filter(o=>o.isMesh&&o.userData?.optimumPartsViewerItem).length<2;};
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(viewport);resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+let animationFrameId=null;
+function stopAnimation(){if(animationFrameId!==null){cancelAnimationFrame(animationFrameId);animationFrameId=null;}}
+function animate(){
+ if(document.hidden||!viewport.getClientRects().length){stopAnimation();return;}
+ controls.update();renderer.render(scene,camera);
+ animationFrameId=requestAnimationFrame(animate);
+}
+const renderVisibilityObserver=new IntersectionObserver(entries=>{
+ if(entries.some(entry=>entry.isIntersecting)&&!document.hidden){if(animationFrameId===null)animate();}
+ else stopAnimation();
+});
+renderVisibilityObserver.observe(viewport);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopAnimation();
+ else if(viewport.getClientRects().length&&animationFrameId===null)animate();
+});
 function frameMesh(mesh){mesh.geometry.computeBoundingBox();const bounds=mesh.geometry.boundingBox,size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());mesh.geometry.translate(-center.x,-center.y,-center.z);const maxDim=Math.max(size.x,size.y,size.z)||1;updateFloorGrid(maxDim,size.y);const distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.5;camera.position.set(0,maxDim*.12,distance);camera.near=Math.max(.0001,maxDim/10000);camera.far=maxDim*100;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=maxDim*.15;controls.maxDistance=maxDim*10;controls.update();}
 const addSTLButton=document.getElementById('parts-add-stl');picker.addEventListener('change',()=>{addSTLButton.disabled=picker.value==='';});addSTLButton.addEventListener('click',async()=>{const part=parts[Number(picker.value)];if(!part)return;const token=++loadToken;status.classList.remove('error');status.textContent='Adding '+part.label+'…';try{const geometry=await loader.loadAsync(part.url);if(token!==loadToken){geometry.dispose();return;}geometry.computeVertexNormals();const material=new THREE.MeshStandardMaterial({color:0xb8c3d2,metalness:.28,roughness:.52,side:THREE.DoubleSide});const mesh=new THREE.Mesh(geometry,material);mesh.name=part.label;mesh.userData.optimumPartsViewerItem=true;mesh.scale.setScalar(.4);scene.add(mesh);current=mesh;frameMesh(mesh);setSelected(mesh);updateWeldAvailability();status.textContent=part.label+' added. Existing parts remain in the viewing window.';}catch(error){if(token!==loadToken)return;console.error(error);status.classList.add('error');status.textContent='Could not add this STL. Check the connection and try again.';}});
 
@@ -964,10 +1009,13 @@ closeMeshButton.addEventListener('click',()=>{
  clearCloseMeshPreview();
  if(!current||current!==selectedObject||current.parent!==scene){status.textContent='Use Select Item / Move and select one part before closing its mesh.';return;}
  try{
-  const g=current.geometry;if(Object.keys(g.attributes).some(k=>!['position','normal'].includes(k)))throw new Error('This part has extra mesh attributes that this first repair pass cannot safely preserve.');
+  const g=current.geometry;
+  const count=triangleCount(g);
+  if(count>25000)throw new Error('This part has '+count.toLocaleString()+' triangles. To protect iPhone memory, Close Mesh is limited to 25,000 triangles per pass for now. No changes were made.');
+  if(Object.keys(g.attributes).some(k=>!['position','normal'].includes(k)))throw new Error('This part has extra mesh attributes that this first repair pass cannot safely preserve.');
   const found=findBoundaryLoops(g);if(!found.loops.length){status.textContent='No open boundary loops were detected on the selected part.';return;}
   const caps=found.loops.map((loop,i)=>{const cap=makeFlatCap(loop,found.coords),material=new THREE.MeshBasicMaterial({color:0x35d6a0,transparent:true,opacity:.62,side:THREE.DoubleSide,depthWrite:false});const preview=new THREE.Mesh(cap.geometry,material);preview.renderOrder=20;scene.add(preview);return {index:i+1,...cap,preview,loop,checked:true};});
-  closeMeshPreview={target:current,original:current.geometry.clone(),caps};
+  closeMeshPreview={target:current,original:current.geometry,caps};
   closeMeshSummary.textContent=caps.length+' opening(s) detected. Green surfaces are flat cap previews. Review each opening and uncheck any intentional opening you want to leave open.';
   caps.forEach(cap=>{const row=document.createElement('label');row.className='cc-line';row.style.flexDirection='row';row.style.alignItems='center';row.style.gap='8px';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.addEventListener('change',()=>{cap.checked=check.checked;cap.preview.visible=cap.checked;closeMeshAccept.disabled=!caps.some(x=>x.checked);});const text=document.createElement('span');text.textContent='Opening '+cap.index+' — '+cap.triangleCount+' cap triangle(s)';row.append(check,text);closeMeshOpenings.appendChild(row);});
   closeMeshAccept.disabled=false;closeMeshPanel.hidden=false;status.textContent='Review the green cap previews before accepting repairs.';
@@ -978,9 +1026,13 @@ closeMeshAccept.addEventListener('click',()=>{
  const preview=closeMeshPreview;if(!preview)return;const target=preview.target,accepted=preview.caps.filter(c=>c.checked);
  if(!accepted.length){status.textContent='Select at least one cap to accept.';return;}
  try{
-  const source=preview.original.clone().toNonIndexed(),positions=Array.from(source.attributes.position.array);preview.original.dispose();source.dispose();
-  for(const cap of accepted)positions.push(...cap.geometry.attributes.position.array);
-  const next=new THREE.BufferGeometry();next.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));next.computeVertexNormals();next.computeBoundingBox();next.computeBoundingSphere();
+  const original=preview.original,base=original.index?original.toNonIndexed():original,basePositions=base.attributes.position.array;
+  const extraCount=accepted.reduce((sum,cap)=>sum+cap.geometry.attributes.position.count,0);
+  const positions=new Float32Array(basePositions.length+extraCount);positions.set(basePositions);
+  let offset=basePositions.length;
+  for(const cap of accepted){const data=cap.geometry.attributes.position.array;positions.set(data,offset);offset+=data.length;}
+  if(base!==original)base.dispose();
+  const next=new THREE.BufferGeometry();next.setAttribute('position',new THREE.BufferAttribute(positions,3));next.computeVertexNormals();next.computeBoundingBox();next.computeBoundingSphere();
   const before=triangleCount(target.geometry),after=triangleCount(next),old=target.geometry,newGeometry=next;
   const apply=geometry=>{target.geometry=geometry;target.geometry.computeVertexNormals();target.geometry.computeBoundingBox();target.geometry.computeBoundingSphere();};
   apply(newGeometry);const history=window.__optimumEditHistory?.parts;
